@@ -1,0 +1,244 @@
+
+:host {
+  display: block;
+  min-height: 100%;
+  color: #172033;
+  --primary: #4f46e5;
+  --primary-dark: #3730a3;
+  --text-main: #172033;
+  --text-muted: #718096;
+  --border: #e8edf5;
+  --surface: #ffffff;
+  --surface-soft: #f8faff;
+}
+
+/* Page header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+  padding: 0.5rem 0;
+
+  h1 {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.5rem, 2vw, 1.9rem);
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    color: var(--text-main);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border-radius: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    box-shadow: 0 5px 15px rgba(79, 70, 229, 0.18);
+    transition: all 0.25s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 22px rgba(79, 70, 229, 0.25);
+    }
+
+    mat-icon {
+      margin-right: 5px;
+    }
+  }
+}
+
+/* Invite form */
+.form-card {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #e7eaff;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ffffff 0%, #f7f8ff 100%);
+  box-shadow: 0 8px 30px rgba(30, 41, 59, 0.05);
+  animation: slideDown 0.3s ease;
+
+  .add-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    align-items: center;
+
+    mat-form-field {
+      width: 100%;
+    }
+
+    button {
+      height: 54px;
+      border-radius: 12px;
+      font-weight: 650;
+      box-shadow: 0 5px 15px rgba(79, 70, 229, 0.15);
+      transition: 0.25s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+  }
+}
+
+/* Table container */
+.table-card {
+  margin-top: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.045);
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 750px;
+
+  th {
+    height: 56px;
+    padding: 0 20px;
+    background: #f7f8fc;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    height: 66px;
+    padding: 0 20px;
+    color: #475569;
+    font-size: 0.875rem;
+    border-bottom: 1px solid #f0f2f7;
+    transition: background 0.2s ease;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr.mat-mdc-row {
+    transition: background 0.2s ease;
+
+    &:hover td {
+      background: #f8f9ff;
+    }
+  }
+
+  strong {
+    color: #1e293b;
+    font-weight: 650;
+  }
+}
+
+/* User ID */
+.mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  color: #818ba0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Role */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid #e0e7ff;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* Status */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 30px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  &.active {
+    background: #e9fbf2;
+    color: #13804c;
+
+    &::before {
+      background: #16a765;
+      box-shadow: 0 0 7px rgba(22, 167, 101, 0.45);
+    }
+  }
+
+  &.inactive {
+    background: #f1f3f7;
+    color: #64748b;
+
+    &::before {
+      background: #94a3b8;
+    }
+  }
+}
+
+/* Smooth animation */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .form-card {
+    padding: 1rem;
+  }
+
+  .add-form {
+    grid-template-columns: 1fr !important;
+  }
+
+  .table-card {
+    overflow-x: auto;
+  }
+}

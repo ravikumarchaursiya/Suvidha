@@ -1,0 +1,69 @@
+<div class="page-header">
+  <div>
+    <h1>{{ preset().heading }}</h1>
+    <p>{{ preset().subtitle }}</p>
+  </div>
+  <div class="export-actions">
+    <button mat-stroked-button type="button" (click)="exportCsv()">
+      <mat-icon>table_view</mat-icon>
+      Export CSV
+    </button>
+    <button mat-flat-button color="primary" type="button" (click)="exportPdf()">
+      <mat-icon>picture_as_pdf</mat-icon>
+      Export PDF
+    </button>
+  </div>
+</div>
+
+<app-smooth-filter-bar
+  searchPlaceholder="Search report title or centre..."
+  [statusOptions]="['Verified', 'Pending']"
+  [regionOptions]="['West', 'North', 'South', 'East']"
+  (filterChange)="filters.set($event)"
+></app-smooth-filter-bar>
+
+<mat-card appearance="outlined" class="table-card">
+  <table mat-table [dataSource]="filteredReports()">
+    <ng-container matColumnDef="id">
+      <th mat-header-cell *matHeaderCellDef>Report ID</th>
+      <td mat-cell *matCellDef="let r" class="mono">{{ r.id }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="title">
+      <th mat-header-cell *matHeaderCellDef>Title</th>
+      <td mat-cell *matCellDef="let r"><strong>{{ r.title }}</strong></td>
+    </ng-container>
+
+    <ng-container matColumnDef="centre">
+      <th mat-header-cell *matHeaderCellDef>Centre</th>
+      <td mat-cell *matCellDef="let r">{{ r.centre }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="region">
+      <th mat-header-cell *matHeaderCellDef>Region</th>
+      <td mat-cell *matCellDef="let r">{{ r.region }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>Date</th>
+      <td mat-cell *matCellDef="let r">{{ r.date }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="metric">
+      <th mat-header-cell *matHeaderCellDef>{{ preset().metricHeader }}</th>
+      <td mat-cell *matCellDef="let r">{{ r.metric }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let r">
+        <span class="badge" [class.verified]="r.status === 'Verified'" [class.pending]="r.status === 'Pending'">
+          {{ r.status }}
+        </span>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  </table>
+</mat-card>

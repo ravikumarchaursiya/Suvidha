@@ -1,0 +1,89 @@
+<div class="page-header">
+  <div>
+    <h1>Manage Centres</h1>
+    <p>View, filter, and onboard Suvidha community centres</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="showForm.set(!showForm())">
+    <mat-icon>{{ showForm() ? 'close' : 'add' }}</mat-icon>
+    {{ showForm() ? 'Cancel' : 'Add Centre' }}
+  </button>
+</div>
+
+@if (showForm()) {
+  <mat-card appearance="outlined" class="form-card">
+    <form class="add-form" (ngSubmit)="addCentre()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Centre Name</mat-label>
+        <input matInput [(ngModel)]="newName" name="name" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Region</mat-label>
+        <mat-select [(ngModel)]="newRegion" name="region">
+          <mat-option value="West">West</mat-option>
+          <mat-option value="North">North</mat-option>
+          <mat-option value="South">South</mat-option>
+          <mat-option value="East">East</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Centre Manager</mat-label>
+        <input matInput [(ngModel)]="newManager" name="manager" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Capacity</mat-label>
+        <input matInput type="number" [(ngModel)]="newCapacity" name="capacity" min="10" required />
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" type="submit">Save Centre</button>
+    </form>
+  </mat-card>
+}
+
+<app-smooth-filter-bar
+  searchPlaceholder="Search centres or managers..."
+  [statusOptions]="['Active', 'Maintenance', 'Planned']"
+  [regionOptions]="['West', 'North', 'South', 'East']"
+  (filterChange)="filters.set($event)"
+></app-smooth-filter-bar>
+
+<mat-card appearance="outlined" class="table-card">
+  <table mat-table [dataSource]="filteredCentres()">
+    <ng-container matColumnDef="id">
+      <th mat-header-cell *matHeaderCellDef>ID</th>
+      <td mat-cell *matCellDef="let c" class="mono">{{ c.id }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Centre Name</th>
+      <td mat-cell *matCellDef="let c"><strong>{{ c.name }}</strong></td>
+    </ng-container>
+
+    <ng-container matColumnDef="region">
+      <th mat-header-cell *matHeaderCellDef>Region</th>
+      <td mat-cell *matCellDef="let c">{{ c.region }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="manager">
+      <th mat-header-cell *matHeaderCellDef>Manager</th>
+      <td mat-cell *matCellDef="let c">{{ c.manager }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="occupancy">
+      <th mat-header-cell *matHeaderCellDef>Occupancy</th>
+      <td mat-cell *matCellDef="let c">{{ c.enrolled }} / {{ c.capacity }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let c">
+        <span class="badge" [class]="c.status.toLowerCase()">{{ c.status }}</span>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  </table>
+</mat-card>

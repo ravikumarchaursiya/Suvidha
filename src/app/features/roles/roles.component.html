@@ -1,0 +1,38 @@
+<div class="page-header">
+  <div>
+    <h1>Manage Roles &amp; Permission Matrix</h1>
+    <p>Configure module-level access across Suvidha operational roles</p>
+  </div>
+  @if (savedNotice()) {
+    <span class="saved-pill">Matrix updated</span>
+  }
+</div>
+
+<mat-card appearance="outlined" class="table-card">
+  <table mat-table [dataSource]="matrix()">
+    <ng-container matColumnDef="module">
+      <th mat-header-cell *matHeaderCellDef>Module / Capability</th>
+      <td mat-cell *matCellDef="let row">
+        <div class="mod-name">{{ row.module }}</div>
+        <div class="mod-desc">{{ row.description }}</div>
+      </td>
+    </ng-container>
+
+    @for (role of roles; track role) {
+      <ng-container [matColumnDef]="role">
+        <th mat-header-cell *matHeaderCellDef class="center">{{ role }}</th>
+        <td mat-cell *matCellDef="let row" class="center">
+          <mat-checkbox
+            [checked]="row.permissions[role]"
+            [disabled]="role === 'Super Admin'"
+            (change)="togglePermission(row.module, role)"
+            [aria-label]="row.module + ' for ' + role"
+          ></mat-checkbox>
+        </td>
+      </ng-container>
+    }
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  </table>
+</mat-card>

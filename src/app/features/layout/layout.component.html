@@ -1,0 +1,108 @@
+<mat-sidenav-container class="shell-container">
+  <!-- ───────────── Sidebar ───────────── -->
+  <mat-sidenav mode="side" [opened]="sidebarOpen()" class="sidebar">
+    <div class="sidebar-brand">
+      <img [src]="logoUrl" alt="Suvidha Logo" class="brand-logo-img" />
+    </div>
+
+    <mat-nav-list class="nav-list">
+      @for (item of navItems(); track item.id) {
+        <a
+          mat-list-item
+          [routerLink]="item.route"
+          routerLinkActive="active-link"
+          [routerLinkActiveOptions]="{ exact: item.route === '/reports' }"
+        >
+          <mat-icon matListItemIcon>{{ getMatIcon(item.icon) }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+
+    <div class="sidebar-foot">
+      <span class="foot-icon"><mat-icon aria-hidden="true">verified_user</mat-icon></span>
+      <div class="foot-text">
+        <span class="foot-title">Secure workspace</span>
+        <span class="foot-sub">Portal v{{ config.version }}</span>
+      </div>
+    </div>
+  </mat-sidenav>
+
+  <!-- ───────────── Main ───────────── -->
+  <mat-sidenav-content class="main-content">
+    <mat-toolbar class="top-toolbar">
+      <div class="toolbar-left">
+        <button
+          mat-icon-button
+          type="button"
+          class="menu-btn"
+          (click)="sidebarOpen.set(!sidebarOpen())"
+          aria-label="Toggle sidebar"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+        <span class="portal-title">{{ config.name }} Portal</span>
+        <!-- <span class="centre-chip">{{ authService.currentUser()?.centre }}</span> -->
+      </div>
+
+      <div class="toolbar-right">
+        <mat-form-field appearance="outline" class="role-select" subscriptSizing="dynamic">
+          <mat-label>Role</mat-label>
+          <mat-select [value]="authService.userRole()" (selectionChange)="onRoleSwitch($event.value)">
+            @for (role of authService.availableRoles; track role) {
+              <mat-option [value]="role">{{ role }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <div class="user-pill">
+          <span class="avatar">{{ authService.currentUser()?.avatarInitials }}</span>
+          <div class="user-meta">
+            <span class="user-name">{{ authService.currentUser()?.name }}</span>
+            <span class="user-role">{{ authService.userRole() }}</span>
+          </div>
+        </div>
+
+        <button
+          mat-stroked-button
+          color="warn"
+          type="button"
+          class="logout-btn"
+          (click)="authService.logout()"
+        >
+          <mat-icon>logout</mat-icon>
+          <span class="logout-label">Logout</span>
+        </button>
+      </div>
+    </mat-toolbar>
+
+    <!-- ───────────── Navigation & Location Tracker Bar ───────────── -->
+    <nav class="location-navbar" aria-label="Current location and quick navigation">
+      <div class="breadcrumb-track">
+        <a routerLink="/dashboard" class="crumb-home" aria-label="Go to Dashboard">
+          <mat-icon aria-hidden="true">home</mat-icon>
+          <span>{{ config.name }}</span>
+        </a>
+        <mat-icon class="crumb-sep" aria-hidden="true">chevron_right</mat-icon>
+        @if (activeNavItem(); as active) {
+          <span class="crumb-current">
+            <mat-icon aria-hidden="true">{{ getMatIcon(active.icon) }}</mat-icon>
+            <span class="crumb-label">{{ active.label }}</span>
+          </span>
+          <!-- <span class="crumb-desc">{{ active.description }}</span> -->
+        } @else {
+          <span class="crumb-current">
+            <span class="crumb-label">{{ currentPath() }}</span>
+          </span>
+        }
+        <span class="route-pill" title="Current route">{{ currentPath() }}</span>
+      </div>
+    </nav>
+
+    <main class="content-body">
+      <router-outlet></router-outlet>
+    </main>
+
+    <app-footer></app-footer>
+  </mat-sidenav-content>
+</mat-sidenav-container>
