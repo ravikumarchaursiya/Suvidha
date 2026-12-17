@@ -1,38 +1,255 @@
-<div class="page-header">
+<header class="page-header">
   <div>
-    <h1>Manage Roles &amp; Permission Matrix</h1>
-    <p>Configure module-level access across Suvidha operational roles</p>
+    <span class="label">{{ 'Access control' | tr }}</span>
+    <h1>{{ 'Manage Roles' | tr }}</h1>
+    <p>{{ 'Configure local permission profiles.' | tr }}</p>
   </div>
-  @if (savedNotice()) {
-    <span class="saved-pill">Matrix updated</span>
-  }
-</div>
-
-<mat-card appearance="outlined" class="table-card">
-  <table mat-table [dataSource]="matrix()">
-    <ng-container matColumnDef="module">
-      <th mat-header-cell *matHeaderCellDef>Module / Capability</th>
-      <td mat-cell *matCellDef="let row">
-        <div class="mod-name">{{ row.module }}</div>
-        <div class="mod-desc">{{ row.description }}</div>
-      </td>
-    </ng-container>
-
-    @for (role of roles; track role) {
-      <ng-container [matColumnDef]="role">
-        <th mat-header-cell *matHeaderCellDef class="center">{{ role }}</th>
-        <td mat-cell *matCellDef="let row" class="center">
-          <mat-checkbox
-            [checked]="row.permissions[role]"
-            [disabled]="role === 'Super Admin'"
-            (change)="togglePermission(row.module, role)"
-            [aria-label]="row.module + ' for ' + role"
-          ></mat-checkbox>
-        </td>
-      </ng-container>
+  <button class="primary" [disabled]="dirty" (click)="edit('Create role', editor)">
+    {{ 'Create role' | tr }}
+  </button>
+</header>
+<div class="roles-layout">
+  <aside class="role-list">
+    <h2>
+      {{ 'Roles' | tr }} <span>{{ profiles.length }}</span>
+    </h2>
+    <div class="profile-grid">
+      @for (p of profiles; track p.name) {
+        <button
+          [attr.aria-pressed]="current === p"
+          [disabled]="dirty && current !== p"
+          (click)="select(p)"
+        >
+          <small>
+            @if (p.system) {
+              {{ 'System role' | tr }}
+            } @else {
+              {{ 'Custom role' | tr }}
+            }</small
+          ><strong>{{ p.name | tr }}</strong
+          ><span>{{ count(p.name) }} {{ 'users' | tr }}</span>
+          @if (p.description !== p.name) {
+            <small>{{ p.description | tr }}</small>
+          }
+        </button>
+      }
+    </div>
+  </aside>
+  <section class="panel">
+    <div class="page-header">
+      <div>
+        <span class="label">{{ 'Permission matrix' | tr }}</span>
+        <h2>{{ current.name | tr }}</h2>
+        <p>
+          {{ draft.size }} {{ 'permissions enabled' | tr }} · {{ count(current.name) }}
+          {{ 'users' | tr }}
+        </p>
+      </div>
+      <div class="controls">
+        <button aria-haspopup="dialog" (click)="openComparison(comparison)">
+          {{ 'Compare roles' | tr }}
+        </button>
+        <button aria-haspopup="dialog" (click)="memberQuery = ''; members.showModal()">
+          {{ 'Assigned staff' | tr }}
+        </button>
+        <button [disabled]="dirty" (click)="edit('Duplicate role', editor)">
+          {{ 'Duplicate role' | tr }}</button><button
+          [disabled]="dirty || locked"
+          (click)="edit('Edit details', editor)"
+        >
+          {{ 'Edit details' | tr }}
+        </button>
+      </div>
+    </div>
+    @if (locked) {
+      <p class="protected">{{ 'Super Admin permissions are protected.' | tr }}</p>
+    } @else {
+      <label
+        >{{ 'Permission template' | tr
+        }}<select #template (change)="preset(template.value); template.value = ''">
+          <option value="">{{ 'Choose a template' | tr }}</option>
+          @for (t of ['Full access', 'Read and export', 'Read only']; track t) {
+            <option [value]="t">{{ t | tr }}</option>
+          }
+        </select></label
+      >
     }
+    <div class="matrix-filters">
+      <label>{{ 'Find a module' | tr }}<input type="search" [(ngModel)]="query" /></label>
+      @if (!locked) {
+        <label class="switch"
+          ><input type="checkbox" [(ngModel)]="changesOnly" />{{ 'Changed only' | tr }}</label
+        >
+      }
+    </div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Module' | tr }}</th>
+            @for (a of actions; track a) {
+              <th>
+                <button
+                  [disabled]="locked || !visibleModules.length"
+                  [attr.title]="'Toggle visible column' | tr"
+                  (click)="column(a)"
+                >
+                  {{ a | tr }}
+                </button>
+              </th>
+            }
+            <th>{{ 'Actions' | tr }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of visibleModules; track m) {
+            <tr>
+              <th>{{ m | tr }}</th>
+              @for (a of actions; track a) {
+                <td [class.changed]="changed(m + '/' + a)">
+                  @if (allowed(m).includes(a)) {
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="(m | tr) + ' · ' + (a | tr)"
+                      [checked]="draft.has(m + '/' + a)"
+                      [disabled]="locked"
+                      (change)="toggle([m + '/' + a])"
+                    />
+                  } @else {
+                    —
+                  }
+                </td>
+              }
+              <td>
+                <button [disabled]="locked" (click)="row(m)">
+                  @if (rowComplete(m)) {
+                    {{ 'Clear row' | tr }}
+                  } @else {
+                    {{ 'Select row' | tr }}
+                  }
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">
+                {{ 'No matching records' | tr }}
+                <button (click)="resetFilters()">{{ 'Clear filters' | tr }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!locked) {
+      <div class="controls save-bar">
+        @if (dirty) {
+          <details>
+            <summary>{{ 'Unsaved changes' | tr }} ({{ changes.length }})</summary>
+            <ul>
+              @for (key of changes; track key) {
+                <li>
+                  <b>{{ (draft.has(key) ? 'Added' : 'Removed') | tr }}</b> ·
+                  {{ key.split('/')[0] | tr }} · {{ key.split('/')[1] | tr }}
+                </li>
+              }
+            </ul>
+          </details>
+        }
+        <button [disabled]="!dirty" (click)="discard()">{{ 'Discard changes' | tr }}</button><button
+          class="primary"
+          [disabled]="!dirty"
+          (click)="save()"
+        >
+          {{ 'Save permissions' | tr }}
+        </button>
+      </div>
+    }
+  </section>
+</div>
+<p role="status">{{ notice | tr }}</p>
+<p role="alert">{{ error | tr }}</p>
+<dialog #editor aria-labelledby="role-editor-heading">
+  <app-language-switcher />
+  <form (ngSubmit)="submit(editor)">
+    <h2 id="role-editor-heading">{{ mode | tr }}</h2>
+    <label
+      >{{ 'Name' | tr
+      }}<input
+        name="name"
+        required
+        [disabled]="mode === 'Edit details'"
+        [(ngModel)]="name" /></label
+    ><label
+      >{{ 'Description' | tr }}<textarea name="description" [(ngModel)]="description"></textarea>
+    </label>
+    <p role="alert">{{ error | tr }}</p>
+    <button type="button" (click)="editor.close()">{{ 'Cancel' | tr }}</button><button
+      class="primary"
+      [disabled]="!name.trim()"
+    >
+      {{ 'Save' | tr }}
+    </button>
+  </form>
+</dialog>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-  </table>
-</mat-card>
+<dialog #comparison class="inspection" aria-labelledby="comparison-heading">
+  <div class="inspection-head">
+    <h2 id="comparison-heading">{{ 'Compare roles' | tr }}</h2>
+    <app-language-switcher />
+  </div>
+  <p>
+    {{ current.name | tr }}
+    @if (dirty) {
+      · {{ 'Unsaved changes' | tr }}
+    }
+  </p>
+  <label
+    >{{ 'Compare with' | tr
+    }}<select [(ngModel)]="comparisonName">
+      @for (profile of profiles; track profile.name) {
+        @if (profile.name !== current.name) {
+          <option [value]="profile.name">{{ profile.name | tr }}</option>
+        }
+      }
+    </select></label
+  >
+  <p aria-live="polite">{{ 'Permission differences' | tr }} · {{ differences.length }}</p>
+  <div class="inspection-list">
+    @for (diff of differences; track diff.module + '/' + diff.action) {
+      <div>
+        <strong>{{ diff.module | tr }} · {{ diff.action | tr }}</strong
+        ><small
+          >{{ 'Granted only to' | tr }} ·
+          {{ (diff.current ? current.name : comparisonName) | tr }}</small
+        >
+      </div>
+    } @empty {
+      <p>{{ 'Both roles have the same permissions.' | tr }}</p>
+    }
+  </div>
+  <button autofocus (click)="comparison.close()">{{ 'Close' | tr }}</button>
+</dialog>
+<dialog #members class="inspection" aria-labelledby="members-heading">
+  <div class="inspection-head">
+    <h2 id="members-heading">{{ 'Assigned staff' | tr }}</h2>
+    <app-language-switcher />
+  </div>
+  <p>{{ current.name | tr }} · {{ count(current.name) }} {{ 'users' | tr }}</p>
+  <label>{{ 'Search' | tr }}<input autofocus type="search" [(ngModel)]="memberQuery" /></label>
+  <div class="inspection-list">
+    @for (member of matchingMembers; track member.id) {
+      <div>
+        <strong>{{ member.name }}</strong
+        ><span class="badge" [class.active]="member.status === 'Active'">{{
+          member.status | tr
+        }}</span>
+        <small>{{ member.email }} · {{ member.id }}</small
+        ><small>{{ member.centre }}</small>
+      </div>
+    } @empty {
+      <p>{{ 'No matching records' | tr }}</p>
+    }
+  </div>
+  <button (click)="members.close()">{{ 'Close' | tr }}</button>
+</dialog>

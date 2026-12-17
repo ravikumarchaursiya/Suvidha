@@ -1,73 +1,315 @@
-import { Component, computed, signal } from '@angular/core';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher';
+import { TranslatePipe } from '../../core/config/locale';
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatTableModule } from '@angular/material/table';
-import { FilterState, SmoothFilterBarComponent } from '../../shared/components/smooth-filter-bar/smooth-filter-bar.component';
+import { AuthService } from '../../core/auth/auth.service';
+import { UserStore } from '../users/store';
+import { roster } from './roster';
 
-type AttendanceStatus = 'Present' | 'Absent' | 'Late';
-
-interface AttendanceRecord {
+interface Entry {
+  status: string;
+  start: string;
+  end: string;
+  source: string;
+  remark: string;
+  employee?: Employee;
+  history: string[];
+}
+interface Employee {
   id: string;
   name: string;
+  role: string;
   centre: string;
-  shift: string;
-  status: AttendanceStatus;
+  region: string;
 }
+type Ledger = Record<string, Entry>;
+const blank = (): Entry => ({
+  status: 'Unmarked',
+  start: '',
+  end: '',
+  source: '',
+  remark: '',
+  history: [],
+});
+const dayOf = (date: Date) => date.toLocaleDateString('sv-SE');
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 @Component({
-  selector: 'app-attendance',
   standalone: true,
-  imports: [
-    FormsModule,
-    MatCardModule,
-    MatTableModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    SmoothFilterBarComponent,
-  ],
+  imports: [LanguageSwitcherComponent, TranslatePipe, FormsModule],
   templateUrl: './attendance.component.html',
   styleUrl: './attendance.component.scss',
 })
 export class AttendanceComponent {
-  readonly displayedColumns = ['id', 'name', 'centre', 'shift', 'status', 'actions'];
-  selectedDate = '2026-12-16';
-  readonly filters = signal<FilterState>({ search: '', status: 'ALL', region: 'ALL' });
-
-  readonly records = signal<AttendanceRecord[]>([
-    { id: 'ATT-01', name: 'Rohan Deshmukh', centre: 'Mumbai Central Hub', shift: 'Morning (08:00 - 16:00)', status: 'Present' },
-    { id: 'ATT-02', name: 'Sneha Kulkarni', centre: 'Pune East Kendra', shift: 'Morning (08:00 - 16:00)', status: 'Present' },
-    { id: 'ATT-03', name: 'Vikram Mehta', centre: 'Delhi NCR Dwarka', shift: 'General (09:00 - 17:00)', status: 'Late' },
-    { id: 'ATT-04', name: 'Kavitha Nair', centre: 'Chennai Adyar Centre', shift: 'Morning (08:00 - 16:00)', status: 'Absent' },
-  ]);
-
-  readonly filteredRecords = computed(() => {
-    const f = this.filters();
-    return this.records().filter((r) => {
-      const matchesSearch =
-        !f.search ||
-        r.name.toLowerCase().includes(f.search) ||
-        r.centre.toLowerCase().includes(f.search);
-      const matchesStatus = f.status === 'ALL' || r.status === f.status;
-      return matchesSearch && matchesStatus;
-    });
+  readonly auth = inject(AuthService);
+  readonly directory = inject(UserStore);
+  readonly admin = computed(() => this.auth.userRole() === 'Super Admin');
+  readonly now = signal(new Date());
+  readonly today = computed(() => dayOf(this.now()));
+  readonly statuses = [
+    'Present',
+    'Absent',
+    'Half Day',
+    'Late',
+    'On Leave',
+    'Work From Home',
+    'Regularized',
+  ];
+  readonly entries = signal<Ledger>(this.load());
+  readonly selfId = computed(() => {
+    const user = this.auth.currentUser();
+    if (!user || user.mobile === '9876543210') return 'USR-1042';
+    return 'self-' + user.mobile;
   });
-
-  readonly counts = computed(() => {
-    const list = this.records();
-    return {
-      present: list.filter((r) => r.status === 'Present').length,
-      late: list.filter((r) => r.status === 'Late').length,
-      absent: list.filter((r) => r.status === 'Absent').length,
+  readonly employees = computed(() => {
+    const regions: Record<string, string> = {
+      'Mumbai Central Hub': 'West',
+      'Pune East Kendra': 'West',
+      'Delhi NCR Dwarka': 'North',
+      'Chennai Adyar Centre': 'South',
     };
+    const staff: Employee[] = this.directory
+      .users()
+      .map((u) => ({ ...u, region: regions[u.centre] || 'HQ' }));
+    for (const person of roster) {
+      if (!staff.some((u) => u.name === person.name))
+        staff.push({ ...person, role: 'Field Supervisor', region: regions[person.centre] });
+    }
+    for (const entry of Object.values(this.entries())) {
+      if (entry.employee && !staff.some((person) => person.id === entry.employee!.id))
+        staff.push(entry.employee);
+    }
+    const user = this.auth.currentUser();
+    if (user && !staff.some((u) => u.id === this.selfId()))
+      staff.push({ ...user, id: this.selfId(), region: regions[user.centre] || 'HQ' });
+    return staff;
   });
-
-  setStatus(id: string, status: AttendanceStatus): void {
-    this.records.update((list) =>
-      list.map((r) => (r.id === id ? { ...r, status } : r))
-    );
+  from = this.today();
+  to = this.today();
+  search = '';
+  status = '';
+  role = '';
+  centre = '';
+  region = '';
+  selected = new Set<string>();
+  targets: string[] = [];
+  editStatus = 'Present';
+  start = '';
+  end = '';
+  remark = '';
+  notice = '';
+  error = '';
+  constructor() {
+    const timer = setInterval(() => this.now.set(new Date()), 15000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+  private load(): Ledger {
+    const saved: Ledger = JSON.parse(localStorage.getItem('suvidha.register.v2') || '{}');
+    const dates = new Set([
+      '2026-12-16',
+      ...Object.keys(localStorage)
+        .filter((k) => k.startsWith('suvidha.attendance.'))
+        .map((k) => k.slice(-10)),
+    ]);
+    for (const date of dates) {
+      const marks = JSON.parse(localStorage.getItem('suvidha.attendance.' + date) || 'null');
+      for (const person of roster) {
+        const id = person.id === 'ATT-01' ? 'USR-1043' : person.id;
+        const key = date + '/' + id;
+        const status = marks ? marks[person.id] : person.status;
+        if (!saved[key] && status)
+          saved[key] = {
+            ...blank(),
+            status: status === 'Leave' ? 'On Leave' : status,
+            source: 'Register',
+          };
+      }
+    }
+    return saved;
+  }
+  get current() {
+    return this.entries()[this.today() + '/' + this.selfId()] || blank();
+  }
+  get month() {
+    return Object.entries(this.entries())
+      .filter(
+        ([key]) => key.startsWith(this.today().slice(0, 7)) && key.endsWith('/' + this.selfId()),
+      )
+      .map(([, v]) => v);
+  }
+  count(status: string) {
+    return this.month.filter((e) => e.status === status).length;
+  }
+  hours(e: Entry) {
+    if (!e.start || !e.end) return 0;
+    return Math.max(0, minutes(e.end) - minutes(e.start)) / 60;
+  }
+  get monthlyHours() {
+    return this.month.reduce((sum, e) => sum + this.hours(e), 0).toFixed(1);
+  }
+  get elapsed() {
+    const entry = this.current;
+    if (!entry.start) return '0.0';
+    const end = entry.end || this.now().toTimeString().slice(0, 5);
+    return this.hours({ ...entry, end }).toFixed(1);
+  }
+  get rows() {
+    const dates = new Set(Object.keys(this.entries()).map((k) => k.slice(0, 10)));
+    dates.add(this.today());
+    if (this.from && this.from <= this.today()) dates.add(this.from);
+    const rows = [];
+    for (const date of [...dates].sort().reverse()) {
+      if ((this.from && date < this.from) || (this.to && date > this.to)) continue;
+      for (const employee of this.employees()) {
+        const key = date + '/' + employee.id;
+        const stored = this.entries()[key];
+        if (!this.admin() && (employee.id !== this.selfId() || (!stored && date !== this.today())))
+          continue;
+        if (!stored && date !== this.from && date !== this.today()) continue;
+        const entry = stored || blank();
+        if (this.status && this.status !== entry.status) continue;
+        if (
+          this.admin() &&
+          ((this.role && this.role !== employee.role) ||
+            (this.centre && this.centre !== employee.centre) ||
+            (this.region && this.region !== employee.region))
+        )
+          continue;
+        if (
+          ![employee.name, employee.id, date, entry.status, entry.remark]
+            .join(' ')
+            .toLowerCase()
+            .includes(this.search.trim().toLowerCase())
+        )
+          continue;
+        rows.push({ key, date, employee, entry });
+      }
+    }
+    return rows;
+  }
+  options(field: 'role' | 'centre' | 'region') {
+    return [...new Set(this.employees().map((e) => e[field]))];
+  }
+  commit(changes: Ledger) {
+    const persisted: Ledger = JSON.parse(localStorage.getItem('suvidha.register.v2') || '{}');
+    const next = { ...this.entries(), ...persisted, ...changes };
+    try {
+      localStorage.setItem('suvidha.register.v2', JSON.stringify(next));
+    } catch {
+      this.error = 'Unable to save on this device';
+      return false;
+    }
+    this.entries.set(next);
+    this.notice = 'Attendance saved';
+    return true;
+  }
+  selfMark() {
+    this.now.set(new Date());
+    const e = this.current;
+    if (this.admin() || e.end || e.source === 'Admin') return;
+    const time = this.now().toTimeString().slice(0, 5);
+    const next = {
+      ...e,
+      status: 'Present',
+      source: 'Self',
+      employee: this.employees().find((person) => person.id === this.selfId()),
+      history: [...e.history, this.now().toLocaleString() + ' · Self · ' + time],
+    };
+    if (e.start) next.end = time;
+    else next.start = time;
+    this.commit({ [this.today() + '/' + this.selfId()]: next });
+  }
+  open(dialog: HTMLDialogElement, keys: string[]) {
+    if (!this.admin() || !keys.length) return;
+    this.targets = keys;
+    this.error = '';
+    this.remark = '';
+    this.start = '';
+    this.end = '';
+    this.editStatus = 'Present';
+    if (keys.length === 1) {
+      const e = this.entries()[keys[0]];
+      if (e) {
+        this.start = e.start;
+        this.end = e.end;
+        if (this.statuses.includes(e.status)) this.editStatus = e.status;
+      }
+    }
+    dialog.showModal();
+  }
+  selectVisible(checked: boolean) {
+    for (const row of this.rows) {
+      if (checked) this.selected.add(row.key);
+      else this.selected.delete(row.key);
+    }
+  }
+  get visibleSelection() {
+    return this.rows.filter((r) => this.selected.has(r.key)).map((r) => r.key);
+  }
+  save(dialog: HTMLDialogElement) {
+    if (
+      !this.admin() ||
+      !this.remark.trim() ||
+      this.targets.some((key) => key.slice(0, 10) > this.today())
+    )
+      return;
+    if (this.end && (!this.start || this.end < this.start)) {
+      this.error = 'Check the time range';
+      return;
+    }
+    const changes: Ledger = {};
+    for (const key of this.targets) {
+      const old = this.entries()[key] || blank();
+      const next = { ...old, status: this.editStatus, source: 'Admin', remark: this.remark.trim() };
+      if (this.targets.length === 1) {
+        next.start = this.start;
+        next.end = this.end;
+      }
+      if (this.editStatus === 'Absent' || this.editStatus === 'On Leave') {
+        next.start = '';
+        next.end = '';
+      }
+      next.history = [
+        ...old.history,
+        [
+          new Date().toLocaleString(),
+          this.auth.currentUser()?.name,
+          next.status,
+          next.start,
+          next.end,
+          next.remark,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ];
+      changes[key] = next;
+    }
+    if (this.commit(changes)) {
+      this.selected.clear();
+      dialog.close();
+    }
+  }
+  download() {
+    const values = [
+      ['Date', 'ID', 'Name', 'Centre', 'Status', 'Check In', 'Check Out'],
+      ...this.rows.map((r) => [
+        r.date,
+        r.employee.id,
+        r.employee.name,
+        r.employee.centre,
+        r.entry.status,
+        r.entry.start,
+        r.entry.end,
+      ]),
+    ];
+    const csv = values
+      .map((row) => row.map((v) => '"' + v.replaceAll('"', '""') + '"').join(','))
+      .join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'attendance.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 }

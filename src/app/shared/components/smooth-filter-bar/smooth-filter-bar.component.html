@@ -1,6 +1,6 @@
 <div class="filter-bar">
   <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-    <mat-label>Search</mat-label>
+    <mat-label>{{ "Search" | tr }}</mat-label>
     <mat-icon matPrefix>search</mat-icon>
     <input
       matInput
@@ -9,7 +9,7 @@
       [placeholder]="searchPlaceholder"
     />
     @if (searchQuery()) {
-      <button mat-icon-button matSuffix type="button" (click)="clearSearch()" aria-label="Clear search">
+      <button mat-icon-button matSuffix type="button" (click)="clearSearch()" [attr.aria-label]="'Clear search' | tr">
         <mat-icon>close</mat-icon>
       </button>
     }
@@ -17,11 +17,11 @@
 
   @if (statusOptions.length > 0) {
     <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
-      <mat-label>Status</mat-label>
+      <mat-label>{{ "Status" | tr }}</mat-label>
       <mat-select [value]="selectedStatus()" (selectionChange)="selectedStatus.set($event.value)">
-        <mat-option value="ALL">All Statuses</mat-option>
+        <mat-option value="ALL">{{ "All Statuses" | tr }}</mat-option>
         @for (opt of statusOptions; track opt) {
-          <mat-option [value]="opt">{{ opt }}</mat-option>
+          <mat-option [value]="opt">{{ (opt) | tr }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -29,11 +29,11 @@
 
   @if (regionOptions.length > 0) {
     <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
-      <mat-label>Region</mat-label>
+      <mat-label>{{ "Region" | tr }}</mat-label>
       <mat-select [value]="selectedRegion()" (selectionChange)="selectedRegion.set($event.value)">
-        <mat-option value="ALL">All Regions</mat-option>
+        <mat-option value="ALL">{{ "All Regions" | tr }}</mat-option>
         @for (opt of regionOptions; track opt) {
-          <mat-option [value]="opt">{{ opt }}</mat-option>
+          <mat-option [value]="opt">{{ (opt) | tr }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -42,7 +42,7 @@
   @if (hasActiveFilters()) {
     <button mat-stroked-button type="button" (click)="resetAll()">
       <mat-icon>filter_alt_off</mat-icon>
-      Reset
+      {{ "Reset" | tr }}
     </button>
   }
 </div>

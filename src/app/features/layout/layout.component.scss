@@ -2,6 +2,14 @@
 
 // ── Design tokens (same family as the login page) ────────
 :host {
+  --portal-brand: #005eb8;
+  --portal-ink: #14202e;
+  --portal-muted: #52627a;
+  --portal-line: #d9e2ee;
+  --portal-tint: #e6f0fb;
+  --portal-canvas: #f5f8fc;
+  --portal-good: #0f8b8d;
+  --portal-alert: #7a1f1f;
   --brand: #005baa;
   --brand-bright: #0a7de0;
   --brand-glow: #4db3ff;
@@ -249,7 +257,9 @@
   background-image:
     linear-gradient(rgba(0, 91, 170, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 91, 170, 0.03) 1px, transparent 1px);
-  background-size: 44px 44px, 44px 44px;
+  background-size:
+    44px 44px,
+    44px 44px;
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 91, 170, 0.28) transparent;
 }
@@ -283,7 +293,8 @@
     bottom: -1px;
     height: 1px;
     background:
-      linear-gradient(90deg, transparent, rgba(10, 125, 224, 0.95), transparent) -40% 0 / 30% 100% no-repeat,
+      linear-gradient(90deg, transparent, rgba(10, 125, 224, 0.95), transparent) -40% 0 / 30% 100%
+        no-repeat,
       linear-gradient(90deg, transparent, rgba(0, 91, 170, 0.22), transparent);
     animation: glint 6s linear infinite;
     pointer-events: none;
@@ -306,7 +317,9 @@
   color: var(--brand);
   background: rgba(0, 91, 170, 0.07);
   border-radius: 12px;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
 
   &:hover {
     background: rgba(0, 91, 170, 0.14);
@@ -551,7 +564,10 @@
   border: 1px solid transparent;
   background: rgba(0, 91, 170, 0.04);
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 
   mat-icon {
     font-size: 15px;
@@ -624,11 +640,15 @@
 
 @keyframes glint {
   from {
-    background-position: -40% 0, 0 0;
+    background-position:
+      -40% 0,
+      0 0;
   }
 
   to {
-    background-position: 140% 0, 0 0;
+    background-position:
+      140% 0,
+      0 0;
   }
 }
 
@@ -650,7 +670,6 @@
 }
 
 @media (max-width: 860px) {
-
   .centre-chip,
   .crumb-desc {
     display: none;
@@ -663,7 +682,6 @@
 }
 
 @media (max-width: 640px) {
-
   .portal-title,
   .logout-label {
     display: none;
@@ -675,11 +693,91 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   :host *,
   :host *::before,
   :host *::after {
     animation: none !important;
     transition: none !important;
   }
+}
+.nav-group {
+  margin: 18px 14px 8px;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #c1d2e5;
+}
+.workspace {
+  .route-pill {
+    display: none;
+  }
+  .content-body {
+    min-width: 0;
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+  }
+}
+.loading-skeleton {
+  padding: 20px;
+  background: white;
+  border: 1px solid #dae2eb;
+  border-radius: 12px;
+  i {
+    display: block;
+    width: 75%;
+    height: 14px;
+    margin: 12px;
+    border-radius: 4px;
+    background: #e7edf4;
+  }
+  i:first-child {
+    width: 32%;
+  }
+}
+@media (max-width: 640px) {
+  .toolbar-left,
+  .toolbar-right,
+  .top-toolbar {
+    gap: 4px;
+  }
+  .sidebar {
+    max-width: 85vw;
+  }
+}
+
+.language {
+  border: 1px solid #cdd9e6;
+  border-radius: 8px;
+  background: white;
+  color: #243f59;
+  padding: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+@media (max-width: 560px) {
+  .toolbar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .role-select {
+    width: 120px;
+  }
+  .toolbar-right .user-pill {
+    display: none;
+  }
+  .logout-btn {
+    min-width: 42px;
+  }
+  .top-toolbar {
+    padding-inline: 8px;
+  }
+}
+
+.location-navbar app-page-search {margin-inline-start:auto;flex-shrink:0}
+@media print{
+  .report-page{height:auto;overflow:visible;background:white}
+  .report-page .sidebar,.report-page .top-toolbar,.report-page .location-navbar,.report-page app-footer{display:none}
+  .report-page .main-content{display:block;height:auto;overflow:visible;margin:0!important;background:white}
+  .report-page .content-body{padding:0;max-width:none}
 }

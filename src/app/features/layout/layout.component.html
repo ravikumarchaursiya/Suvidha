@@ -1,29 +1,42 @@
-<mat-sidenav-container class="shell-container">
+<mat-sidenav-container class="shell-container" [class.report-page]="currentPath().startsWith('/reports')" [class.workspace]="currentPath() !== '/dashboard'">
   <!-- ───────────── Sidebar ───────────── -->
-  <mat-sidenav mode="side" [opened]="sidebarOpen()" class="sidebar">
+  <mat-sidenav
+    id="portal-navigation"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="opened()"
+    (closedStart)="drawerOpen.set(false)"
+    class="sidebar"
+  >
     <div class="sidebar-brand">
       <img [src]="logoUrl" alt="Suvidha Logo" class="brand-logo-img" />
     </div>
 
-    <mat-nav-list class="nav-list">
-      @for (item of navItems(); track item.id) {
-        <a
-          mat-list-item
-          [routerLink]="item.route"
-          routerLinkActive="active-link"
-          [routerLinkActiveOptions]="{ exact: item.route === '/reports' }"
-        >
-          <mat-icon matListItemIcon>{{ getMatIcon(item.icon) }}</mat-icon>
-          <span matListItemTitle>{{ item.label }}</span>
-        </a>
+    <mat-nav-list class="nav-list" [attr.aria-label]="'Portal navigation' | tr">
+      @for (group of groups; track group.title) {
+        @if (itemsFor(group.ids).length) {
+          <div class="nav-group">{{ group.title | tr }}</div>
+        }
+        @for (item of itemsFor(group.ids); track item.id) {
+          <a
+            mat-list-item
+            [routerLink]="item.route"
+            routerLinkActive="active-link"
+            ariaCurrentWhenActive="page"
+            (click)="drawerOpen.set(false)"
+            [routerLinkActiveOptions]="{ exact: item.route === '/reports' }"
+          >
+            <mat-icon matListItemIcon>{{ getMatIcon(item.icon) }}</mat-icon>
+            <span matListItemTitle>{{ item.label | tr }}</span>
+          </a>
+        }
       }
     </mat-nav-list>
 
     <div class="sidebar-foot">
       <span class="foot-icon"><mat-icon aria-hidden="true">verified_user</mat-icon></span>
       <div class="foot-text">
-        <span class="foot-title">Secure workspace</span>
-        <span class="foot-sub">Portal v{{ config.version }}</span>
+        <span class="foot-title">{{ 'Secure workspace' | tr }}</span>
+        <span class="foot-sub">Suvidha v{{ config.version }}</span>
       </div>
     </div>
   </mat-sidenav>
@@ -36,8 +49,10 @@
           mat-icon-button
           type="button"
           class="menu-btn"
-          (click)="sidebarOpen.set(!sidebarOpen())"
-          aria-label="Toggle sidebar"
+          (click)="toggleSidebar()"
+          [attr.aria-label]="'Toggle sidebar' | tr"
+          aria-controls="portal-navigation"
+          [attr.aria-expanded]="opened()"
         >
           <mat-icon>menu</mat-icon>
         </button>
@@ -46,11 +61,15 @@
       </div>
 
       <div class="toolbar-right">
+        <app-language-switcher />
         <mat-form-field appearance="outline" class="role-select" subscriptSizing="dynamic">
-          <mat-label>Role</mat-label>
-          <mat-select [value]="authService.userRole()" (selectionChange)="onRoleSwitch($event.value)">
+          <mat-label>{{ 'Role' | tr }}</mat-label>
+          <mat-select
+            [value]="authService.userRole()"
+            (selectionChange)="onRoleSwitch($event.value)"
+          >
             @for (role of authService.availableRoles; track role) {
-              <mat-option [value]="role">{{ role }}</mat-option>
+              <mat-option [value]="role">{{ role | tr }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -59,7 +78,7 @@
           <span class="avatar">{{ authService.currentUser()?.avatarInitials }}</span>
           <div class="user-meta">
             <span class="user-name">{{ authService.currentUser()?.name }}</span>
-            <span class="user-role">{{ authService.userRole() }}</span>
+            <span class="user-role">{{ authService.userRole() | tr }}</span>
           </div>
         </div>
 
@@ -68,18 +87,19 @@
           color="warn"
           type="button"
           class="logout-btn"
+          [attr.aria-label]="'Log out' | tr"
           (click)="authService.logout()"
         >
           <mat-icon>logout</mat-icon>
-          <span class="logout-label">Logout</span>
+          <span class="logout-label">{{ 'Logout' | tr }}</span>
         </button>
       </div>
     </mat-toolbar>
 
     <!-- ───────────── Navigation & Location Tracker Bar ───────────── -->
-    <nav class="location-navbar" aria-label="Current location and quick navigation">
+    <nav class="location-navbar" [attr.aria-label]="'Current location and quick navigation' | tr">
       <div class="breadcrumb-track">
-        <a routerLink="/dashboard" class="crumb-home" aria-label="Go to Dashboard">
+        <a routerLink="/dashboard" class="crumb-home" [attr.aria-label]="'Go to Dashboard' | tr">
           <mat-icon aria-hidden="true">home</mat-icon>
           <span>{{ config.name }}</span>
         </a>
@@ -87,7 +107,7 @@
         @if (activeNavItem(); as active) {
           <span class="crumb-current">
             <mat-icon aria-hidden="true">{{ getMatIcon(active.icon) }}</mat-icon>
-            <span class="crumb-label">{{ active.label }}</span>
+            <span class="crumb-label">{{ active.label | tr }}</span>
           </span>
           <!-- <span class="crumb-desc">{{ active.description }}</span> -->
         } @else {
@@ -95,11 +115,20 @@
             <span class="crumb-label">{{ currentPath() }}</span>
           </span>
         }
+        @if(childLabel()){
+          <mat-icon class="crumb-sep" aria-hidden="true">chevron_right</mat-icon><span aria-current="page">{{childLabel() | tr}}</span>
+        }
         <span class="route-pill" title="Current route">{{ currentPath() }}</span>
       </div>
+      @if(currentPath() !== '/dashboard'){<app-page-search [items]="navItems()" />}
     </nav>
 
     <main class="content-body">
+      @if (loading()) {
+        <div class="loading-skeleton" role="status" [attr.aria-label]="'Loading page' | tr">
+          <i></i><i></i><i></i>
+        </div>
+      }
       <router-outlet></router-outlet>
     </main>
 

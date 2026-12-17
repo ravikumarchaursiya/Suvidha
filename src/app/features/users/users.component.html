@@ -1,135 +1,188 @@
-<div class="aurora" aria-hidden="true"></div>
-
 <header class="page-header">
-  <div class="title-block">
-    <span class="eyebrow"><i class="dot"></i> Access Control</span>
-    <h1>Manage <span class="grad">Users</span></h1>
-    <p>Directory of Suvidha staff, centre managers, and supervisors</p>
+  <div>
+    <span class="label">{{ 'Staff directory' | tr }}</span>
+    <h1>{{ 'Manage Users' | tr }}</h1>
+    <p>{{ 'Manage staff profiles and centre assignments.' | tr }}</p>
   </div>
-
-  <div class="header-actions">
-    <div class="count-chip">
-      <strong>{{ filteredUsers().length }}</strong>
-      <span>users</span>
-    </div>
-    <button class="cta" mat-flat-button type="button" (click)="showForm.set(!showForm())">
-      <mat-icon>{{ showForm() ? 'close' : 'person_add' }}</mat-icon>
-      {{ showForm() ? 'Cancel' : 'Invite User' }}
-    </button>
-  </div>
+  <a class="primary" routerLink="/users/add">{{ 'Add User' | tr }}</a>
 </header>
-
-@if (showForm()) {
-  <section class="form-card glass">
-    <div class="form-title">
-      <mat-icon>bolt</mat-icon>
-      <div>
-        <h2>Invite a new user</h2>
-        <p>They will receive access as soon as they are added.</p>
-      </div>
+<div class="metrics">
+  @for (m of metrics; track m[0]) {
+    <div>
+      <small>{{ m[0] | tr }}</small><b>{{ m[1] }}</b>
     </div>
-
-    <form class="add-form" (ngSubmit)="addUser()">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Full Name</mat-label>
-        <input matInput [(ngModel)]="newName" name="name" required />
-        <mat-icon matPrefix>badge</mat-icon>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Work Email</mat-label>
-        <input matInput type="email" [(ngModel)]="newEmail" name="email" required />
-        <mat-icon matPrefix>alternate_email</mat-icon>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Role</mat-label>
-        <mat-select [(ngModel)]="newRole" name="role">
+  }
+</div>
+<div class="panel controls">
+  <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
+  ><label
+    >{{ 'Role' | tr
+    }}<select [(ngModel)]="role">
+      <option value="">{{ 'All' | tr }}</option>
+      @for (r of roles; track r) {
+        <option [value]="r">{{ r | tr }}</option>
+      }
+    </select></label
+  ><label
+    >{{ 'Centre' | tr
+    }}<select [(ngModel)]="centre">
+      <option value="">{{ 'All' | tr }}</option>
+      @for (c of centres; track c) {
+        <option [value]="c">{{ c }}</option>
+      }
+    </select></label
+  ><label
+    >{{ 'Status' | tr
+    }}<select [(ngModel)]="status">
+      <option value="">{{ 'All' | tr }}</option>
+      @for (s of ['Active', 'Inactive']; track s) {
+        <option [value]="s">{{ s | tr }}</option>
+      }
+    </select></label
+  ><button (click)="reset()">{{ 'Clear filters' | tr }}</button>
+</div>
+@if (visible.length) {
+  <div class="panel controls">
+    <strong>{{ visible.length }} {{ 'selected' | tr }}</strong
+    ><label
+      >{{ 'Bulk action' | tr
+      }}<select [(ngModel)]="operation">
+        @for (a of ['Activate', 'Deactivate', 'Assign role']; track a) {
+          <option [value]="a">{{ a | tr }}</option>
+        }
+      </select></label
+    >
+    @if (operation === 'Assign role') {
+      <label
+        >{{ 'Role' | tr
+        }}<select [(ngModel)]="assigned">
           @for (r of roles; track r) {
-            <mat-option [value]="r">{{ r }}</mat-option>
+            <option [value]="r">{{ r | tr }}</option>
           }
-        </mat-select>
-        <mat-icon matPrefix>shield_person</mat-icon>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Assigned Centre</mat-label>
-        <input matInput [(ngModel)]="newCentre" name="centre" required />
-        <mat-icon matPrefix>location_on</mat-icon>
-      </mat-form-field>
-
-      <button class="cta" mat-flat-button type="submit">
-        <mat-icon>add</mat-icon> Add User
+        </select></label
+      >
+    }
+    <button (click)="confirm(bulk)">{{ 'Review changes' | tr }}</button>
+  </div>
+}
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>{{ 'Staff member' | tr }}</th>
+        <th>ID</th>
+        <th>{{ 'Role' | tr }}</th>
+        <th>{{ 'Centre' | tr }}</th>
+        <th>{{ 'Created' | tr }}</th>
+        <th>{{ 'Status' | tr }}</th>
+        <th>{{ 'Actions' | tr }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of rows; track u.id) {
+        <tr>
+          <td>
+            <div class="user-cell">
+              <input
+                type="checkbox"
+                [attr.aria-label]="u.name"
+                [checked]="selected.has(u.id)"
+                (change)="selected.has(u.id) ? selected.delete(u.id) : selected.add(u.id)"
+              /><span class="avatar">{{ u.name[0] }}</span>
+              <div>
+                <strong>{{ u.name }}</strong><small>{{ u.email }}</small>
+              </div>
+            </div>
+          </td>
+          <td>{{ u.id }}</td>
+          <td>
+            <span class="role-pill">{{ u.role | tr }}</span>
+          </td>
+          <td>{{ u.centre }}</td>
+          <td>{{ u.created || '—' }}</td>
+          <td>
+            <span class="badge" [class.active]="u.status === 'Active'">{{ u.status | tr }}</span>
+          </td>
+          <td>
+            <button
+              [matMenuTriggerFor]="actions"
+              [attr.aria-label]="('Actions' | tr) + ' · ' + u.name"
+            >
+              {{ 'Actions' | tr }} ▾
+            </button>
+            <mat-menu #actions="matMenu">
+              <button mat-menu-item (click)="edit(u, editor)">{{ 'Edit User' | tr }}</button>
+              <button mat-menu-item (click)="toggleAccount(u, bulk)">
+                @if (u.status === 'Active') {
+                  {{ 'Deactivate' | tr }}
+                } @else {
+                  {{ 'Activate' | tr }}
+                }
+              </button>
+            </mat-menu>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty">
+            {{ 'No matching records' | tr }}
+            <button (click)="reset()">{{ 'Clear filters' | tr }}</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<p role="status">{{ notice | tr }}</p>
+<dialog #editor class="drawer">
+  <app-language-switcher />
+  @if (draft; as u) {
+    <form #form="ngForm" (ngSubmit)="save(editor)">
+      <h2>{{ 'Edit User' | tr }}</h2>
+      <label>{{ 'Full Name' | tr }}<input name="name" required [(ngModel)]="u.name" /></label
+      ><label
+        >{{ 'Work Email' | tr
+        }}<input name="email" type="email" email required [(ngModel)]="u.email" /></label
+      ><label>{{ 'Centre' | tr }}<input required name="centre" [(ngModel)]="u.centre" /></label
+      ><label
+        >{{ 'Role' | tr
+        }}<select name="role" [(ngModel)]="u.role">
+          @for (r of roles; track r) {
+            <option [value]="r">{{ r | tr }}</option>
+          }
+        </select></label
+      ><label
+        >{{ 'Status' | tr
+        }}<select name="status" [(ngModel)]="u.status">
+          @for (s of ['Active', 'Inactive']; track s) {
+            <option [value]="s">{{ s | tr }}</option>
+          }
+        </select></label
+      >
+      <p role="alert">{{ error | tr }}</p>
+      <button type="button" (click)="editor.close()">{{ 'Cancel' | tr }}</button><button
+        class="primary"
+        [disabled]="form.invalid || !u.name.trim() || !u.centre.trim()"
+      >
+        {{ 'Save' | tr }}
       </button>
     </form>
-  </section>
-}
-
-<app-smooth-filter-bar
-  class="filter-bar"
-  searchPlaceholder="Search by name, email, or centre..."
-  [statusOptions]="['Active', 'Inactive']"
-  (filterChange)="filters.set($event)"
-></app-smooth-filter-bar>
-
-<section class="table-card glass">
-  <div class="table-scroll">
-    <table mat-table [dataSource]="filteredUsers()">
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef>ID</th>
-        <td mat-cell *matCellDef="let u" class="mono">#{{ u.id }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>User</th>
-        <td mat-cell *matCellDef="let u">
-          <div class="user-cell">
-            <span class="avatar">{{ u.name?.charAt(0) }}</span>
-            <div class="user-meta">
-              <strong>{{ u.name }}</strong>
-              <small>{{ u.email }}</small>
-            </div>
-          </div>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="email">
-        <th mat-header-cell *matHeaderCellDef>Email</th>
-        <td mat-cell *matCellDef="let u" class="muted">{{ u.email }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="role">
-        <th mat-header-cell *matHeaderCellDef>Role</th>
-        <td mat-cell *matCellDef="let u"><span class="role-pill">{{ u.role }}</span></td>
-      </ng-container>
-
-      <ng-container matColumnDef="centre">
-        <th mat-header-cell *matHeaderCellDef>Centre</th>
-        <td mat-cell *matCellDef="let u">
-          <span class="centre"><mat-icon>location_on</mat-icon>{{ u.centre }}</span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let u">
-          <span class="badge" [class.active]="u.status === 'Active'" [class.inactive]="u.status === 'Inactive'">
-            {{ u.status }}
-          </span>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index"
-          [style.animation-delay.ms]="i * 40"></tr>
-
-      <tr class="mat-row" *matNoDataRow>
-        <td class="empty" [attr.colspan]="displayedColumns.length">
-          <mat-icon>travel_explore</mat-icon>
-          <strong>No users found</strong>
-          <span>Try changing your search or filters.</span>
-        </td>
-      </tr>
-    </table>
-  </div>
-</section>
+  }
+</dialog>
+<dialog #bulk>
+  <app-language-switcher />
+  <h2>{{ 'Confirm update' | tr }}</h2>
+  <p>
+    {{ operation | tr }} · {{ targets.length }}
+    @if (operation === 'Assign role') {
+      · {{ assigned | tr }}
+    }
+  </p>
+  <p role="alert">{{ error | tr }}</p>
+  <button (click)="bulk.close()">{{ 'Cancel' | tr }}</button><button
+    class="primary"
+    (click)="apply(bulk)"
+  >
+    {{ 'Confirm update' | tr }}
+  </button>
+</dialog>

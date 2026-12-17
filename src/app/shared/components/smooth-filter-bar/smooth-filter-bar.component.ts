@@ -1,11 +1,21 @@
-import { Component, DestroyRef, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
+import { TranslatePipe } from '../../../core/config/locale';
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { distinctUntilChanged } from 'rxjs';
 
 export interface FilterState {
   search: string;
@@ -17,6 +27,7 @@ export interface FilterState {
   selector: 'app-smooth-filter-bar',
   standalone: true,
   imports: [
+    TranslatePipe,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -43,7 +54,7 @@ export class SmoothFilterBarComponent {
     () =>
       this.searchQuery().trim().length > 0 ||
       this.selectedStatus() !== 'ALL' ||
-      this.selectedRegion() !== 'ALL'
+      this.selectedRegion() !== 'ALL',
   );
 
   private readonly filterState = computed<FilterState>(() => ({
@@ -55,11 +66,10 @@ export class SmoothFilterBarComponent {
   constructor() {
     toObservable(this.filterState)
       .pipe(
-        debounceTime(180),
         distinctUntilChanged(
-          (a, b) => a.search === b.search && a.status === b.status && a.region === b.region
+          (a, b) => a.search === b.search && a.status === b.status && a.region === b.region,
         ),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((state) => this.filterChange.emit(state));
   }

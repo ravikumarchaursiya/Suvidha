@@ -1,0 +1,17 @@
+button, input, a {font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border:1px solid var(--portal-line);border-radius:8px;padding:7px 10px;background:white;color:var(--portal-brand)}
+.trigger {font-size:13px;white-space:nowrap}
+dialog{box-sizing:border-box;width:min(460px,92vw);max-height:80dvh;padding:20px;border:1px solid var(--portal-line);border-radius:16px;color:var(--portal-ink);box-shadow:0 16px 64px #071d3d30}
+dialog::backdrop{background:#071d3d60}
+header,label,a{display:flex;align-items:center;gap:10px}
+header,a{justify-content:space-between}
+h2{font-size:20px;margin:0}
+label{border:1px solid var(--portal-line);border-radius:8px;margin:16px 0 8px;padding:8px;color:var(--portal-muted)}
+label:focus-within{outline:2px solid var(--portal-brand)}
+input{width:100%;min-width:0;border:0;outline:0}
+nav{max-height:44dvh;overflow:auto}
+a{color:var(--portal-ink);padding:10px;border-radius:8px;text-decoration:none}
+a:hover,a:focus-visible{background:var(--portal-tint);color:var(--portal-brand)}
+a mat-icon{font-size:18px}
+@media(max-width:760px){.trigger span{display:none}}
+

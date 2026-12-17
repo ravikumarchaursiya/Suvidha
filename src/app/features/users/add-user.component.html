@@ -1,0 +1,45 @@
+<section class="editor">
+  <a routerLink="/users">{{ '← Back to users' | tr }}</a>
+  <h1>{{ 'Add User' | tr }}</h1>
+  <p>{{ 'Add a staff profile to the local directory.' | tr }}</p>
+  <form #entry="ngForm" class="add-form" (ngSubmit)="entry.valid && addUser()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Full Name' | tr }}</mat-label>
+      <input matInput [(ngModel)]="newName" name="name" required />
+      <mat-icon matPrefix>badge</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Work Email' | tr }}</mat-label>
+      <input matInput type="email" email [(ngModel)]="newEmail" name="email" required />
+      <mat-icon matPrefix>alternate_email</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Role' | tr }}</mat-label>
+      <mat-select [(ngModel)]="newRole" name="role">
+        @for (r of roles; track r) {
+          <mat-option [value]="r">{{ r | tr }}</mat-option>
+        }
+      </mat-select>
+      <mat-icon matPrefix>shield_person</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Assigned Centre' | tr }}</mat-label>
+      <input matInput [(ngModel)]="newCentre" name="centre" required />
+      <mat-icon matPrefix>location_on</mat-icon>
+    </mat-form-field>
+
+    <button
+      class="cta"
+      mat-flat-button
+      [disabled]="entry.invalid || !newName.trim() || !newCentre.trim()"
+      type="submit"
+    >
+      <mat-icon>add</mat-icon> {{ 'Add User' | tr }}
+    </button>
+    <a mat-stroked-button routerLink="/users">{{ 'Cancel' | tr }}</a>
+  </form>
+  <p role="alert">{{ error | tr }}</p>
+</section>

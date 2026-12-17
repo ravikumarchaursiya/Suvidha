@@ -1,69 +1,157 @@
 <div class="page-header">
   <div>
-    <h1>{{ preset().heading }}</h1>
-    <p>{{ preset().subtitle }}</p>
+    <span class="label">{{ 'Report library' | tr }}</span>
+    <h1>{{ preset().heading | tr }}</h1>
+    <p>{{ preset().subtitle | tr }}</p>
   </div>
+  <button class="compact-export" mat-flat-button [matMenuTriggerFor]="exportMenu">
+    <mat-icon>download</mat-icon>{{ 'Export' | tr }}
+  </button>
+  <mat-menu #exportMenu="matMenu">
+    <button mat-menu-item (click)="exportCsv()">{{ 'Export CSV' | tr }}</button>
+    <button mat-menu-item (click)="exportPdf()">{{ 'Export PDF' | tr }}</button>
+  </mat-menu>
   <div class="export-actions">
     <button mat-stroked-button type="button" (click)="exportCsv()">
       <mat-icon>table_view</mat-icon>
-      Export CSV
+      {{ 'Export CSV' | tr }}
     </button>
     <button mat-flat-button color="primary" type="button" (click)="exportPdf()">
       <mat-icon>picture_as_pdf</mat-icon>
-      Export PDF
+      {{ 'Export PDF' | tr }}
     </button>
   </div>
 </div>
 
 <app-smooth-filter-bar
-  searchPlaceholder="Search report title or centre..."
+  #filtersBar
+  [searchPlaceholder]="'Search by report ID, title or centre' | tr"
   [statusOptions]="['Verified', 'Pending']"
   [regionOptions]="['West', 'North', 'South', 'East']"
   (filterChange)="filters.set($event)"
 ></app-smooth-filter-bar>
 
+<div class="controls date-range">
+  <label
+    >{{ 'From' | tr
+    }}<input
+      type="date"
+      #first
+      [value]="from()"
+      [max]="to()"
+      (change)="from.set(first.value)" /></label
+  ><label
+    >{{ 'To' | tr
+    }}<input type="date" #last [value]="to()" [min]="from()" (change)="to.set(last.value)" /></label
+  ><button (click)="from.set(''); to.set(''); filtersBar.resetAll()">
+    {{ 'Clear filters' | tr }}
+  </button>
+</div>
+<div class="results-summary" role="status">
+  <strong>{{ filteredReports().length }} {{ 'of' | tr }} {{ preset().rows.length }}</strong>
+  {{ 'reports' | tr }}
+</div>
 <mat-card appearance="outlined" class="table-card">
   <table mat-table [dataSource]="filteredReports()">
     <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef>Report ID</th>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Report ID' | tr }}</th>
       <td mat-cell *matCellDef="let r" class="mono">{{ r.id }}</td>
     </ng-container>
 
     <ng-container matColumnDef="title">
-      <th mat-header-cell *matHeaderCellDef>Title</th>
-      <td mat-cell *matCellDef="let r"><strong>{{ r.title }}</strong></td>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Title' | tr }}</th>
+      <td mat-cell *matCellDef="let r">
+        <button
+          type="button"
+          class="inspect"
+          aria-haspopup="dialog"
+          (click)="selected.set(r); detail.showModal()"
+        >
+          {{ r.title }}
+        </button>
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="centre">
-      <th mat-header-cell *matHeaderCellDef>Centre</th>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Centre' | tr }}</th>
       <td mat-cell *matCellDef="let r">{{ r.centre }}</td>
     </ng-container>
 
     <ng-container matColumnDef="region">
-      <th mat-header-cell *matHeaderCellDef>Region</th>
-      <td mat-cell *matCellDef="let r">{{ r.region }}</td>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Region' | tr }}</th>
+      <td mat-cell *matCellDef="let r">{{ r.region | tr }}</td>
     </ng-container>
 
     <ng-container matColumnDef="date">
-      <th mat-header-cell *matHeaderCellDef>Date</th>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Date' | tr }}</th>
       <td mat-cell *matCellDef="let r">{{ r.date }}</td>
     </ng-container>
 
     <ng-container matColumnDef="metric">
-      <th mat-header-cell *matHeaderCellDef>{{ preset().metricHeader }}</th>
-      <td mat-cell *matCellDef="let r">{{ r.metric }}</td>
+      <th mat-header-cell *matHeaderCellDef>{{ preset().metricHeader | tr }}</th>
+      <td mat-cell *matCellDef="let r">
+        {{ r.metric }}
+        @if (reportType() === 'auditor') {
+          <progress
+            [value]="complianceValue(r.metric)"
+            max="100"
+            [attr.aria-label]="'Compliance' | tr"
+          ></progress>
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <th mat-header-cell *matHeaderCellDef>{{ 'Status' | tr }}</th>
       <td mat-cell *matCellDef="let r">
-        <span class="badge" [class.verified]="r.status === 'Verified'" [class.pending]="r.status === 'Pending'">
-          {{ r.status }}
+        <span
+          class="badge"
+          [class.verified]="r.status === 'Verified'"
+          [class.pending]="r.status === 'Pending'"
+        >
+          {{ r.status | tr }}
         </span>
       </td>
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    <tr *matNoDataRow>
+      <td colspan="7" class="empty">
+        {{ 'No reports match. Reset the filters or try another search.' | tr }}
+      </td>
+    </tr>
   </table>
 </mat-card>
+
+<dialog class="drawer" #detail aria-labelledby="detail-title" (close)="selected.set(null)">
+  <app-language-switcher />
+
+  @if (selected(); as report) {
+    <header>
+      <span class="label">{{ report.id }}</span>
+      <button
+        mat-icon-button
+        type="button"
+        autofocus
+        [attr.aria-label]="'Close report details' | tr"
+        (click)="detail.close()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+    <h2 id="detail-title">{{ report.title }}</h2>
+    <dl>
+      <dt>{{ 'Centre' | tr }}</dt>
+      <dd>{{ report.centre }}</dd>
+      <dt>{{ 'Region' | tr }}</dt>
+      <dd>{{ report.region | tr }}</dd>
+      <dt>{{ 'Report date' | tr }}</dt>
+      <dd>{{ report.date }}</dd>
+      <dt>{{ preset().metricHeader | tr }}</dt>
+      <dd>{{ report.metric }}</dd>
+      <dt>{{ 'Status' | tr }}</dt>
+      <dd>{{ report.status | tr }}</dd>
+    </dl>
+  }
+</dialog>

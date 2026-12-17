@@ -1,3 +1,8 @@
+import { PageSearchComponent } from './page-search.component';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher';
+import { TranslatePipe } from '../../core/config/locale';
+
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,13 +16,22 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { APP_CONFIG } from '../../core/config/app-version';
-import { findActiveNavItem, getNavItemsForRole, hasRouteAccess, NavItem, UserRole } from '../../core/config/navigation.config';
+import {
+  findActiveNavItem,
+  getNavItemsForRole,
+  hasRouteAccess,
+  NavItem,
+  UserRole,
+} from '../../core/config/navigation.config';
 import { AppFooterComponent } from '../../shared/components/app-footer/app-footer.component';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
   imports: [
+    PageSearchComponent,
+    LanguageSwitcherComponent,
+    TranslatePipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -39,7 +53,36 @@ export class LayoutComponent {
   readonly config = APP_CONFIG;
   readonly logoUrl = 'assets/images/logo.jpeg';
 
+  private readonly breakpoints = inject(BreakpointObserver);
+  private readonly compactQuery = '(max-width: 860px)';
+  readonly compact = toSignal(
+    this.breakpoints.observe(this.compactQuery).pipe(map((result) => result.matches)),
+    { initialValue: this.breakpoints.isMatched(this.compactQuery) },
+  );
+  readonly drawerOpen = signal(false);
+  readonly opened = computed(() => (this.compact() ? this.drawerOpen() : this.sidebarOpen()));
+  readonly loading = computed(() => {
+    const navigation = this.router.currentNavigation();
+    if (!navigation) return false;
+    return ['/users', '/roles', '/reports', '/attendance', '/centres'].some((path) =>
+      navigation.initialUrl.toString().startsWith(path),
+    );
+  });
+
+  toggleSidebar() {
+    if (this.compact()) this.drawerOpen.update((open) => !open);
+    else this.sidebarOpen.update((open) => !open);
+  }
+
   readonly sidebarOpen = signal(true);
+  readonly groups = [
+    { title: 'Core', ids: ['dashboard', 'attendance'] },
+    { title: 'Management', ids: ['users', 'centres', 'roles'] },
+    { title: 'Reports', ids: ['reports', 'dashboard-report', 'expense-report', 'auditor-report'] },
+  ];
+  itemsFor(ids: string[]) {
+    return this.navItems().filter((item) => ids.includes(item.id));
+  }
   readonly navItems = computed(() => getNavItemsForRole(this.authService.userRole()));
 
   readonly currentUrl = toSignal(
@@ -54,6 +97,12 @@ export class LayoutComponent {
   readonly activeNavItem = computed<NavItem | null>(() => findActiveNavItem(this.currentUrl()));
 
   readonly currentPath = computed(() => this.currentUrl().split('?')[0] || '/dashboard');
+
+  readonly childLabel = computed(() => {
+    if (this.currentPath() === '/users/add') return 'Add User';
+    if (this.currentPath() === '/centres/add') return 'Add Centre';
+    return '';
+  });
 
   getMatIcon(icon: string): string {
     const map: Record<string, string> = {

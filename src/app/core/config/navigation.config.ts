@@ -43,6 +43,14 @@ export const NAV_ITEMS: NavItem[] = [
     description: 'User directory & centre assignments',
   },
   {
+    id: 'centres',
+    label: 'Manage Centres',
+    route: '/centres',
+    icon: 'centres',
+    roles: ['Super Admin','Centre Manager'],
+    description: 'Centre directory and capacity',
+  },
+  {
     id: 'roles',
     label: 'Manage Roles',
     route: '/roles',
@@ -63,7 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Attendance',
     route: '/attendance',
     icon: 'attendance',
-    roles: ['Super Admin', 'Centre Manager', 'Field Supervisor'],
+    roles: ['Super Admin', 'Centre Manager', 'Field Supervisor', 'Viewer'],
     description: 'Daily attendance & shift tracking',
   },
   {

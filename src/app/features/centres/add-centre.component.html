@@ -1,0 +1,42 @@
+<section class="editor">
+  <a routerLink="/centres">{{ '← Back to centres' | tr }}</a>
+  <h1>{{ 'Add Centre' | tr }}</h1>
+  <p>{{ 'Enter the location, manager and enrolment capacity.' | tr }}</p>
+  <form #entry="ngForm" class="add-form" (ngSubmit)="entry.valid && addCentre()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Centre Name' | tr }}</mat-label>
+      <input matInput [(ngModel)]="newName" name="name" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Region' | tr }}</mat-label>
+      <mat-select [(ngModel)]="newRegion" name="region">
+        <mat-option value="West">{{ 'West' | tr }}</mat-option>
+        <mat-option value="North">{{ 'North' | tr }}</mat-option>
+        <mat-option value="South">{{ 'South' | tr }}</mat-option>
+        <mat-option value="East">{{ 'East' | tr }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Centre Manager' | tr }}</mat-label>
+      <input matInput [(ngModel)]="newManager" name="manager" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'Capacity' | tr }}</mat-label>
+      <input matInput type="number" [(ngModel)]="newCapacity" name="capacity" min="10" required />
+    </mat-form-field>
+
+    <button
+      mat-flat-button
+      color="primary"
+      [disabled]="entry.invalid || !newName.trim() || !newManager.trim()"
+      type="submit"
+    >
+      {{ 'Save Centre' | tr }}
+    </button>
+    <a mat-stroked-button routerLink="/centres">{{ 'Cancel' | tr }}</a>
+  </form>
+  <p role="alert">{{ error | tr }}</p>
+</section>

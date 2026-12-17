@@ -1,0 +1,10 @@
+<button class="trigger" (click)="open()" aria-haspopup="dialog" [attr.aria-label]="'Find a page' | tr">
+  <mat-icon>search</mat-icon><span>{{'Find a page' | tr}}</span>
+</button>
+<dialog #finder aria-labelledby="finder-title" (keydown)="move($event)">
+  <header><h2 id="finder-title">{{'Find a page' | tr}}</h2><button (click)="finder.close()" [attr.aria-label]="'Close' | tr"><mat-icon>close</mat-icon></button></header>
+  <label><mat-icon>search</mat-icon><input #search type="search" autofocus [value]="query()" (input)="query.set(search.value)" [placeholder]="'Search' | tr" [attr.aria-label]="'Find a page' | tr"></label>
+  <nav>
+  @for(item of results();track item.route){<a [routerLink]="item.route" (click)="finder.close()"><span>{{item.label | tr}}</span><mat-icon>arrow_forward</mat-icon></a>}
+  @empty{<p role="status">{{'No matching records' | tr}}</p>}</nav>
+</dialog>

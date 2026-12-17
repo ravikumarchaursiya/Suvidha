@@ -1,67 +1,223 @@
-<div class="page-header">
+<header class="page-header">
   <div>
-    <h1>Attendance Management</h1>
-    <p>Mark and review daily staff &amp; beneficiary attendance</p>
+    <span class="label">{{ 'Daily register' | tr }}</span>
+    <h1>{{ 'Attendance' | tr }}</h1>
   </div>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Date</mat-label>
-    <input matInput type="date" [(ngModel)]="selectedDate" />
-  </mat-form-field>
-</div>
-
-<div class="summary-strip">
-  <div class="sum-pill present">Present: {{ counts().present }}</div>
-  <div class="sum-pill late">Late: {{ counts().late }}</div>
-  <div class="sum-pill absent">Absent: {{ counts().absent }}</div>
-</div>
-
-<app-smooth-filter-bar
-  searchPlaceholder="Search by name or centre..."
-  [statusOptions]="['Present', 'Late', 'Absent']"
-  (filterChange)="filters.set($event)"
-></app-smooth-filter-bar>
-
-<mat-card appearance="outlined" class="table-card">
-  <table mat-table [dataSource]="filteredRecords()">
-    <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef>ID</th>
-      <td mat-cell *matCellDef="let rec" class="mono">{{ rec.id }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>Name</th>
-      <td mat-cell *matCellDef="let rec"><strong>{{ rec.name }}</strong></td>
-    </ng-container>
-
-    <ng-container matColumnDef="centre">
-      <th mat-header-cell *matHeaderCellDef>Centre</th>
-      <td mat-cell *matCellDef="let rec">{{ rec.centre }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="shift">
-      <th mat-header-cell *matHeaderCellDef>Shift</th>
-      <td mat-cell *matCellDef="let rec">{{ rec.shift }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
-      <td mat-cell *matCellDef="let rec">
-        <span class="badge" [class]="rec.status.toLowerCase()">{{ rec.status }}</span>
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef>Quick Mark</th>
-      <td mat-cell *matCellDef="let rec">
-        <div class="btn-group">
-          <button mat-stroked-button type="button" (click)="setStatus(rec.id, 'Present')">Present</button>
-          <button mat-stroked-button type="button" (click)="setStatus(rec.id, 'Late')">Late</button>
-          <button mat-stroked-button type="button" (click)="setStatus(rec.id, 'Absent')">Absent</button>
-        </div>
-      </td>
-    </ng-container>
-
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  <button (click)="download()">{{ 'Export CSV' | tr }}</button>
+</header>
+@if (!admin()) {
+  <section class="panel">
+    <span class="label">{{ today() }}</span>
+    <h2>{{ "Today's attendance" | tr }}</h2>
+    <p>
+      <span class="badge">
+        @if (current.end) {
+          {{ 'Checked out' | tr }}
+        } @else if (current.start) {
+          {{ 'Checked in' | tr }}
+        } @else {
+          {{ current.status | tr }}
+        }
+      </span>
+      {{ current.start }}
+      @if (current.end) {
+        – {{ current.end }}
+      }
+      · {{ elapsed }} h
+    </p>
+    @if (current.end) {
+      <strong>{{ 'Checked out' | tr }}</strong>
+    } @else if (current.source === 'Admin') {
+      <strong>{{ 'Admin marked' | tr }}</strong>
+    } @else {
+      <button class="primary" (click)="selfMark()">
+        @if (current.start) {
+          {{ 'Check Out' | tr }}
+        } @else {
+          {{ 'Check In' | tr }}
+        }
+      </button>
+    }
+  </section>
+  <h2>{{ 'This month' | tr }}</h2>
+  <div class="metrics">
+    @for (s of ['Present', 'Late', 'Absent', 'Half Day', 'On Leave']; track s) {
+      <div>
+        <small>{{ s | tr }}</small><b>{{ count(s) }}</b>
+      </div>
+    }
+    <div>
+      <small>{{ 'Working hours' | tr }}</small><b>{{ monthlyHours }}</b>
+    </div>
+  </div>
+}
+<section class="panel">
+  <h2>
+    @if (admin()) {
+      {{ 'Team register' | tr }}
+    } @else {
+      {{ 'Personal history' | tr }}
+    }
+  </h2>
+  <div class="controls">
+    <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
+    ><label>{{ 'From' | tr }}<input type="date" [(ngModel)]="from" [max]="today()" /></label
+    ><label
+      >{{ 'To' | tr }}<input type="date" [(ngModel)]="to" [min]="from" [max]="today()"
+    /></label>
+    <label
+      >{{ 'Status' | tr
+      }}<select [(ngModel)]="status">
+        <option value="">{{ 'All' | tr }}</option>
+        @for (s of statuses.concat('Unmarked'); track s) {
+          <option [value]="s">{{ s | tr }}</option>
+        }
+      </select></label
+    >
+    @if (admin()) {
+      <label
+        >{{ 'Role' | tr
+        }}<select [(ngModel)]="role">
+          <option value="">{{ 'All' | tr }}</option>
+          @for (s of options('role'); track s) {
+            <option [value]="s">{{ s | tr }}</option>
+          }
+        </select></label
+      ><label
+        >{{ 'Centre' | tr
+        }}<select [(ngModel)]="centre">
+          <option value="">{{ 'All' | tr }}</option>
+          @for (s of options('centre'); track s) {
+            <option [value]="s">{{ s | tr }}</option>
+          }
+        </select></label
+      ><label
+        >{{ 'Region' | tr
+        }}<select [(ngModel)]="region">
+          <option value="">{{ 'All' | tr }}</option>
+          @for (s of options('region'); track s) {
+            <option [value]="s">{{ s | tr }}</option>
+          }
+        </select></label
+      >
+    }
+    <button
+      (click)="from = ''; to = ''; status = ''; role = ''; centre = ''; region = ''; search = ''"
+    >
+      {{ 'Clear filters' | tr }}
+    </button>
+  </div>
+  @if (admin()) {
+    <button
+      class="primary"
+      [disabled]="!visibleSelection.length"
+      (click)="open(editor, visibleSelection)"
+    >
+      {{ 'Update selected' | tr }} ({{ visibleSelection.length }})
+    </button>
+  }
+</section>
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        @if (admin()) {
+          <th>
+            <input
+              #all
+              type="checkbox"
+              [attr.aria-label]="'Select all' | tr"
+              [checked]="rows.length > 0 && visibleSelection.length === rows.length"
+              [indeterminate]="visibleSelection.length > 0 && visibleSelection.length < rows.length"
+              (change)="selectVisible(all.checked)"
+            />
+          </th>
+        }
+        <th>{{ 'Staff member' | tr }}</th>
+        <th>{{ 'Date' | tr }}</th>
+        <th>{{ 'Status' | tr }}</th>
+        <th>{{ 'In time' | tr }}</th>
+        <th>{{ 'Out time' | tr }}</th>
+        <th>{{ 'Source' | tr }}</th>
+        @if (admin()) {
+          <th>{{ 'Actions' | tr }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows; track r.key) {
+        <tr>
+          @if (admin()) {
+            <td>
+              <input
+                type="checkbox"
+                [attr.aria-label]="r.employee.name + ' ' + r.date"
+                [checked]="selected.has(r.key)"
+                (change)="selected.has(r.key) ? selected.delete(r.key) : selected.add(r.key)"
+              />
+            </td>
+          }
+          <td>
+            <strong>{{ r.employee.name }}</strong><small>{{ r.employee.centre }}</small>
+          </td>
+          <td>{{ r.date }}</td>
+          <td>
+            <span class="badge">{{ r.entry.status | tr }}</span>
+          </td>
+          <td>{{ r.entry.start || '—' }}</td>
+          <td>{{ r.entry.end || '—' }}</td>
+          <td>{{ r.entry.source || '—' | tr }}</td>
+          @if (admin()) {
+            <td>
+              <button (click)="open(editor, [r.key])">{{ 'Edit' | tr }}</button>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="8" class="empty">{{ 'No matching records' | tr }}</td>
+        </tr>
+      }
+    </tbody>
   </table>
-</mat-card>
+</div>
+@if (error && !editor.open) {
+  <p role="alert">{{ error | tr }}</p>
+}
+<p role="status">{{ notice | tr }}</p>
+<dialog #editor>
+  <app-language-switcher />
+  <form (ngSubmit)="save(editor)">
+    <h2>{{ 'Attendance correction' | tr }}</h2>
+    <p>{{ 'Selected records' | tr }} · {{ targets.length }}</p>
+    <label
+      >{{ 'Status' | tr
+      }}<select name="mark" [(ngModel)]="editStatus">
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ s | tr }}</option>
+        }
+      </select></label
+    >
+    @if (targets.length === 1) {
+      <label>{{ 'In time' | tr }}<input type="time" name="start" [(ngModel)]="start" /></label
+      ><label>{{ 'Out time' | tr }}<input type="time" name="end" [(ngModel)]="end" /></label>
+      <details>
+        <summary>{{ 'History' | tr }}</summary>
+        @for (line of entries()[targets[0]]?.history; track $index) {
+          <p>{{ line }}</p>
+        }
+      </details>
+    }
+    <label
+      >{{ 'Reason for change' | tr
+      }}<textarea required name="remark" [(ngModel)]="remark"></textarea>
+    </label>
+    <p role="alert">{{ error | tr }}</p>
+    <button type="button" (click)="editor.close()">{{ 'Cancel' | tr }}</button><button
+      class="primary"
+      [disabled]="!remark.trim()"
+    >
+      {{ 'Confirm update' | tr }}
+    </button>
+  </form>
+</dialog>

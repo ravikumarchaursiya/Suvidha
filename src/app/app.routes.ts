@@ -27,6 +27,13 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
+        path: 'centres/add',
+        canActivate: [roleGuard],
+        data: { roles: ['Super Admin', 'Centre Manager'] },
+        loadComponent: () =>
+          import('./features/centres/add-centre.component').then((m) => m.AddCentreComponent),
+      },
+      {
         path: 'centres',
         canActivate: [roleGuard],
         data: { roles: ['Super Admin', 'Centre Manager'] },
@@ -36,7 +43,7 @@ export const routes: Routes = [
       {
         path: 'attendance',
         canActivate: [roleGuard],
-        data: { roles: ['Super Admin', 'Centre Manager', 'Field Supervisor'] },
+        data: { roles: ['Super Admin', 'Centre Manager', 'Field Supervisor', 'Viewer'] },
         loadComponent: () =>
           import('./features/attendance/attendance.component').then((m) => m.AttendanceComponent),
       },
@@ -67,6 +74,13 @@ export const routes: Routes = [
         data: { roles: ['Super Admin', 'Centre Manager', 'Viewer'], reportType: 'auditor' },
         loadComponent: () =>
           import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
+        path: 'users/add',
+        canActivate: [roleGuard],
+        data: { roles: ['Super Admin', 'Centre Manager'] },
+        loadComponent: () =>
+          import('./features/users/add-user.component').then((m) => m.AddUserComponent),
       },
       {
         path: 'users',
