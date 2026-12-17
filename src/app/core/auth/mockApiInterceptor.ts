@@ -15,7 +15,7 @@ const PERIOD_FACTOR: Record<Period, number> = {
   'this-year': 11,
 };
 
-const CENTRES: CentreOption[] = Array.from({ length: 12 }, (_, i) => ({
+export const CENTRES: CentreOption[] = Array.from({ length: 12 }, (_, i) => ({
   id: `c${i + 1}`,
   name: `Centre ${String(i + 1).padStart(2, '0')}`,
 }));
@@ -27,7 +27,7 @@ function hash(s: string): number {
 }
 
 /** Monthly figures for "All Center" are the ones from the original dashboard; others scale from them. */
-function buildStats(centre: string, period: Period): DashboardStats {
+export function buildStats(centre: string, period: Period): DashboardStats {
   const isAll = centre === 'all';
   const share = isAll ? 1 : (0.5 + (hash(centre) % 100) / 100) / 26; // a centre's slice of the whole
   const f = share * PERIOD_FACTOR[period];
