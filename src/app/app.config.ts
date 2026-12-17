@@ -29,8 +29,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimationsAsync(),
     provideHttpClient(withFetch(), withInterceptors([
-        ...(isDevMode() && USE_MOCK_API ? [mockApiInterceptor] : []),
-        apiErrorInterceptor,
-      ])),
+  ...(USE_MOCK_API ? [mockApiInterceptor] : []),
+  apiErrorInterceptor,
+])),
   ],
 };
