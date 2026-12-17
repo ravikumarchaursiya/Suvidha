@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, scan, startWith, switchMap } from 'rxjs';
 
@@ -15,10 +15,11 @@ interface Tile {
   id: string;
   label: string;
   value: string;
-  icon: string; // file name in /assets/icons (without .svg)
+  icon: string;
   sub?: { label: string; value: string }[];
+  split?: { label: string; value: string; pct: number; tone: 'ok' | 'warn' | 'bad' }[];
   note?: string;
-  share?: number; // % of total, for the people-served breakdown
+  share?: number;
 }
 
 type State =
@@ -54,7 +55,8 @@ const DEFAULT_FILTERS: DashboardFilters = { centre: 'all', period: 'this-month' 
 })
 export class DashboardComponent {
   private readonly api = inject(DashboardService);
-
+  readonly servedView = signal<'bar' | 'donut'>('donut');
+  readonly activeIdx = signal<number | null>(null);
   readonly periods: { id: Period; label: string }[] = [
     { id: 'today', label: 'Today' },
     { id: 'this-week', label: 'This Week' },
@@ -66,6 +68,24 @@ export class DashboardComponent {
     initialValue: [{ id: 'all', name: 'All Center' }] as CentreOption[],
   });
 
+  readonly activeItem = computed(() => {
+  const i = this.activeIdx();
+  return i === null ? null : (this.served()[i] ?? null);
+});
+
+/** Donut segments: dash length = share, offset = running total */
+/** Donut segments: dash length = share, offset = running total */
+readonly donut = computed(() => {
+  let acc = 0;
+  return this.served().map((t) => {
+    const share = t.share ?? 0;
+    const seg = { dash: Math.max(share - 1, 0), offset: -acc };
+    acc += share;
+    return seg;
+  });
+});
+setActive(i: number | null) { this.activeIdx.set(i); }
+setServedView(v: 'bar' | 'donut') { this.servedView.set(v); }
   /** Filters apply instantly. Responses are cached and stale requests are cancelled, so this is cheap. */
   private readonly request = signal<Request>({ filters: { ...DEFAULT_FILTERS }, force: false });
   readonly filters = computed(() => this.request().filters);
@@ -125,50 +145,73 @@ export class DashboardComponent {
   );
 
   // --- Headline numbers ---
-  readonly kpis = computed<Tile[]>(() => {
-    const d = this.state().data;
-    if (!d) return [];
-    return [
-      { id: 'centres', label: 'Active Centres', value: nf.format(d.activeCentres), icon: 'centre' },
-      { id: 'staff', label: 'Total Employees', value: nf.format(d.totalEmployees), icon: 'employees' },
-      { id: 'benefited', label: 'People Benefited', value: nf.format(d.peopleBenefited), icon: 'people' },
-      {
-        id: 'passholders',
-        label: 'Primary Passholders',
-        value: nf.format(d.passholders.primary),
-        icon: 'pass',
-        sub: [
-          { label: 'Inactive', value: nf.format(d.passholders.inactive) },
-          { label: 'Disabled', value: nf.format(d.passholders.disabled) },
-        ],
-      },
-    ];
-  });
+// --- Headline numbers ---
+readonly kpis = computed<Tile[]>(() => {
+  const d = this.state().data;
+  if (!d) return [];
+  const p = d.passholders;
+  const pct = (n: number) => (p.primary > 0 ? Math.min(100, (n / p.primary) * 100) : 0);
+  const active = Math.max(0, p.primary - p.inactive - p.disabled);
+  return [
+    { id: 'centres', label: 'Active Centres', value: nf.format(d.activeCentres), icon: 'centre' },
+    { id: 'staff', label: 'Total Employees', value: nf.format(d.totalEmployees), icon: 'employees' },
+    { id: 'benefited', label: 'People Benefited', value: nf.format(d.peopleBenefited), icon: 'people' },
+    {
+      id: 'passholders',
+      label: 'Primary Passholders',
+      value: nf.format(p.primary),
+      icon: 'pass',
+      split: [
+        { label: 'Active', value: nf.format(active), pct: pct(active), tone: 'ok' },
+        { label: 'Inactive', value: nf.format(p.inactive), pct: pct(p.inactive), tone: 'warn' },
+        { label: 'Disabled', value: nf.format(p.disabled), pct: pct(p.disabled), tone: 'bad' },
+      ],
+    },
+  ];
+});
 
   // --- Money ---
-  readonly money = computed(() => {
-    const d = this.state().data;
-    if (!d) return null;
-    const net = d.revenue - d.expense;
-    return {
-      revenue: inr.format(d.revenue),
-      expense: inr.format(d.expense),
-      net: inr.format(net),
-      netNegative: net < 0,
-      expensePct: d.revenue > 0 ? Math.min(100, Math.round((d.expense / d.revenue) * 100)) : 0,
-    };
-  });
+readonly money = computed(() => {
+  const d = this.state().data;
+  if (!d) return null;
+  const net = d.revenue - d.expense;
+  const max = Math.max(d.revenue, d.expense);
+  const expensePct =
+    d.revenue > 0 ? Math.min(100, Math.round((d.expense / d.revenue) * 100)) : d.expense > 0 ? 100 : 0;
+  const health: 'good' | 'warn' | 'bad' = net < 0 ? 'bad' : expensePct >= 80 ? 'warn' : 'good';
+  return {
+    revenue: inr.format(d.revenue),
+    expense: inr.format(d.expense),
+    net: inr.format(Math.abs(net)),
+    netNegative: net < 0,
+    expensePct,
+    marginPct: d.revenue > 0 ? Math.round((net / d.revenue) * 100) : 0,
+    revenueBar: max > 0 ? (d.revenue / max) * 100 : 0,
+    expenseBar: max > 0 ? (d.expense / max) * 100 : 0,
+    health,
+    healthLabel: health === 'good' ? 'Healthy' : health === 'warn' ? 'Watch' : 'Deficit',
+  };
+});
 
   // --- Water and energy ---
-  readonly resources = computed<Tile[]>(() => {
-    const d = this.state().data;
-    if (!d) return [];
-    return [
-      { id: 'water-saved', label: 'Water Saved', value: `${nf1.format(d.waterSavedL)} L`, icon: 'water-saved' },
-      { id: 'water-recycled', label: 'Water Recycled', value: `${nf1.format(d.waterRecycledL)} L`, icon: 'water-recycled' },
-      { id: 'energy', label: 'Energy Saved', value: `${nf2.format(d.energySavedKw)} kW`, icon: 'energy' },
-    ];
-  });
+readonly water = computed(() => {
+  const d = this.state().data;
+  if (!d) return null;
+  const total = d.waterSavedL + d.waterRecycledL;
+  const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
+  return {
+    total: `${nf1.format(total)} L`,
+    saved: `${nf1.format(d.waterSavedL)} L`,
+    recycled: `${nf1.format(d.waterRecycledL)} L`,
+    savedPct: pct(d.waterSavedL),
+    recycledPct: pct(d.waterRecycledL),
+  };
+});
+
+readonly energy = computed(() => {
+  const d = this.state().data;
+  return d ? `${nf2.format(d.energySavedKw)} kW` : null;
+});
 
   // --- People served ---
   readonly peopleServedTotal = computed(() => {

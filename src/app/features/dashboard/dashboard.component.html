@@ -6,17 +6,13 @@
       <p class="sub">
         Live overview of Suvidha centres
         @if (updatedLabel()) {
-          <span class="updated">{{ updatedLabel() }}</span>
+        <span class="updated">{{ updatedLabel() }}</span>
         }
       </p>
     </div>
 
     <div class="bar" role="group" aria-label="Dashboard filters">
-      <app-centre-select
-        [options]="centres()"
-        [value]="filters().centre"
-        (valueChange)="setCentre($event)"
-      />
+      <app-centre-select [options]="centres()" [value]="filters().centre" (valueChange)="setCentre($event)" />
 
       <span class="divider" aria-hidden="true"></span>
 
@@ -24,36 +20,26 @@
         <legend class="sr-only">Period</legend>
         <span class="seg-thumb" aria-hidden="true"></span>
         @for (p of periods; track p.id) {
-          <label class="seg-opt">
-            <input
-              type="radio"
-              name="period"
-              [value]="p.id"
-              [checked]="p.id === filters().period"
-              (change)="setPeriod(p.id)"
-            />
-            <span>{{ p.label }}</span>
-          </label>
+        <label class="seg-opt">
+          <input type="radio" name="period" [value]="p.id" [checked]="p.id === filters().period"
+            (change)="setPeriod(p.id)" />
+          <span>{{ p.label }}</span>
+        </label>
         }
       </fieldset>
 
       <span class="divider" aria-hidden="true"></span>
 
-      <button
-        type="button"
-        class="icon-btn"
-        title="Refresh data"
-        aria-label="Refresh data"
-        [disabled]="isBusy()"
-        (click)="refresh()"
-      >
+      <button type="button" class="icon-btn" title="Refresh data" aria-label="Refresh data" [disabled]="isBusy()"
+        (click)="refresh()">
         <svg [class.spin]="isRefreshing()" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
 
       @if (!isDefault()) {
-        <button type="button" class="reset" (click)="reset()">Reset</button>
+      <button type="button" class="reset" (click)="reset()">Reset</button>
       }
     </div>
 
@@ -61,10 +47,10 @@
   </header>
 
   @if (hasError()) {
-    <div class="alert" role="alert">
-      <span>Couldn't load the latest figures{{ isInitialLoad() ? '' : '. Showing the last loaded data.' }}</span>
-      <button type="button" class="reset" (click)="refresh()">Retry</button>
-    </div>
+  <div class="alert" role="alert">
+    <span>Couldn't load the latest figures{{ isInitialLoad() ? '' : '. Showing the last loaded data.' }}</span>
+    <button type="button" class="reset" (click)="refresh()">Retry</button>
+  </div>
   }
 
   <div class="content" [class.is-stale]="isRefreshing()">
@@ -72,168 +58,306 @@
     <div class="hero">
       <section class="score-card" aria-label="Cleanliness score">
         @if (isInitialLoad()) {
-          <div class="sk on-dark sk-ring"></div>
-          <div class="sk on-dark sk-md"></div>
+        <div class="sk on-dark sk-ring"></div>
+        <div class="sk on-dark sk-md"></div>
         } @else {
-          <div class="gauge" role="img" [attr.aria-label]="'Cleanliness score ' + scoreText() + ' out of 5'">
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <defs>
-                <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#22d3ee" />
-                  <stop offset="1" stop-color="#3d8bff" />
-                </linearGradient>
-                <!-- Five segments, one per star -->
-                <mask id="gaugeSegs">
-                  <circle cx="100" cy="100" r="80" fill="none" stroke="#fff" stroke-width="14" pathLength="100" stroke-dasharray="19 1" />
-                </mask>
-              </defs>
-              <g transform="rotate(-90 100 100)">
-                <circle class="gauge-track" cx="100" cy="100" r="80" fill="none" stroke-width="14" pathLength="100" stroke-dasharray="19 1" />
-                <g mask="url(#gaugeSegs)">
-                  <circle class="gauge-fill" cx="100" cy="100" r="80" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" pathLength="100" [style.--pct]="scorePct()" />
-                </g>
+        <div class="gauge" role="img" [attr.aria-label]="'Cleanliness score ' + scoreText() + ' out of 5'">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#3d8bff" />
+              </linearGradient>
+              <!-- Five segments, one per star -->
+              <mask id="gaugeSegs">
+                <circle cx="100" cy="100" r="80" fill="none" stroke="#fff" stroke-width="14" pathLength="100"
+                  stroke-dasharray="19 1" />
+              </mask>
+            </defs>
+            <g transform="rotate(-90 100 100)">
+              <circle class="gauge-track" cx="100" cy="100" r="80" fill="none" stroke-width="14" pathLength="100"
+                stroke-dasharray="19 1" />
+              <g mask="url(#gaugeSegs)">
+                <circle class="gauge-fill" cx="100" cy="100" r="80" fill="none" stroke="url(#gaugeGrad)"
+                  stroke-width="14" pathLength="100" [style.--pct]="scorePct()" />
               </g>
-            </svg>
-            <div class="gauge-center">
-              <span class="score-value">{{ scoreText() }}</span>
-              <span class="score-max">out of 5</span>
-            </div>
+            </g>
+          </svg>
+          <div class="gauge-center">
+            <span class="score-value">{{ scoreText() }}</span>
+            <span class="score-max">out of 5</span>
           </div>
+        </div>
 
-          <div class="score-foot">
-            <h2>Cleanliness Score</h2>
-            <div class="stars" aria-hidden="true">
-              @for (fill of stars(); track $index) {
-                <span class="star" [style.--fill]="fill + '%'">★</span>
-              }
-            </div>
+        <div class="score-foot">
+          <h2>Cleanliness Score</h2>
+          <div class="stars" aria-hidden="true">
+            @for (fill of stars(); track $index) {
+            <span class="star" [style.--fill]="fill + '%'">★</span>
+            }
           </div>
+        </div>
         }
       </section>
-
       <div class="kpis">
         @if (isInitialLoad()) {
-          @for (_ of skeleton.kpis; track $index) {
-            <div class="kpi"><div class="sk sk-chip"></div><div class="kpi-text"><div class="sk sk-lg"></div><div class="sk sk-sm"></div></div></div>
-          }
+        @for (_ of skeleton.kpis; track $index) {
+        <div class="kpi">
+          <div class="sk sk-chip"></div>
+          <div class="kpi-text">
+            <div class="sk sk-lg"></div>
+            <div class="sk sk-sm"></div>
+          </div>
+        </div>
+        }
         } @else {
-          @for (t of kpis(); track t.id) {
-            <article class="kpi">
-              <span class="icon-chip">
-                <img [src]="'assets/icons/' + t.icon + '.svg'" alt="" width="28" height="28" loading="lazy" decoding="async" />
-              </span>
-              <div class="kpi-text">
-                <div class="value">{{ t.value }}</div>
-                <h3 class="label">{{ t.label }}</h3>
-              </div>
-              @if (t.sub) {
-                <dl class="kpi-sub">
-                  @for (s of t.sub; track s.label) {
-                    <div><dt>{{ s.label }}</dt><dd>{{ s.value }}</dd></div>
-                  }
-                </dl>
+        @for (t of kpis(); track t.id; let i = $index) {
+        <article class="kpi" [attr.data-i]="i">
+          <span class="icon-chip">
+            <img [src]="'assets/icons/' + t.icon + '.svg'" alt="" width="28" height="28" loading="lazy"
+              decoding="async" />
+          </span>
+          <div class="kpi-text">
+            <div class="value">{{ t.value }}</div>
+            <h3 class="label">{{ t.label }}</h3>
+          </div>
+
+          @if (t.split; as sp) {
+          <div class="kpi-split">
+            <div class="kpi-meter" aria-hidden="true">
+              @for (s of sp; track s.label) {
+              <span class="m" [attr.data-tone]="s.tone" [style.width.%]="s.pct"></span>
               }
-            </article>
+            </div>
+            <ul class="kpi-legend">
+              @for (s of sp; track s.label) {
+              <li [attr.data-tone]="s.tone">
+                <span class="tone-dot" aria-hidden="true"></span>
+                <span class="label">{{ s.label }}</span>
+                <strong class="value">{{ s.value }}</strong>
+              </li>
+              }
+            </ul>
+          </div>
           }
+        </article>
+        }
         }
       </div>
     </div>
 
     <!-- Money + resources -->
+    <!-- Money + resources -->
     <div class="duo">
       <section class="block" aria-labelledby="h-money">
-        <h2 id="h-money">Revenue and expense</h2>
-        @if (isInitialLoad()) {
-          <div class="money">
-            @for (_ of skeleton.resources; track $index) {
-              <div><div class="sk sk-sm"></div><div class="sk sk-lg"></div></div>
-            }
-          </div>
-          <div class="sk sk-bar"></div>
-        } @else {
+        <div class="block-head">
+          <h2 id="h-money">Revenue and expense</h2>
           @if (money(); as m) {
-            <div class="money">
-              <div class="fig">
+          <span class="badge" [attr.data-state]="m.health">{{ m.healthLabel }}</span>
+          }
+        </div>
+
+        @if (isInitialLoad()) {
+        <div class="fin">
+          <div class="sk sk-ring-sm"></div>
+          <div class="fin-bars">
+            <div class="sk sk-lg"></div>
+            <div class="sk sk-lg"></div>
+            <div class="sk sk-lg"></div>
+          </div>
+        </div>
+        } @else {
+        @if (money(); as m) {
+        <div class="fin">
+          <div class="ring" role="img" [attr.aria-label]="'Expense is ' + m.expensePct + ' percent of revenue'">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <g transform="rotate(-90 60 60)">
+                <circle class="ring-track" cx="60" cy="60" r="48" fill="none" stroke-width="12" />
+                <circle class="ring-fill" [attr.data-state]="m.health" cx="60" cy="60" r="48" fill="none"
+                  stroke-width="12" stroke-linecap="round" pathLength="100" [style.--pct]="m.expensePct" />
+              </g>
+            </svg>
+            <div class="ring-center">
+              <strong>{{ m.expensePct }}%</strong>
+              <span>spent</span>
+            </div>
+          </div>
+
+          <div class="fin-bars">
+            <div class="fin-row">
+              <div class="fin-line">
                 <span class="label">Total Revenue</span>
                 <strong class="value">{{ m.revenue }}</strong>
               </div>
-              <div class="fig">
+              <div class="bar-track"><span class="bar-fill rev" [style.width.%]="m.revenueBar"></span></div>
+            </div>
+
+            <div class="fin-row">
+              <div class="fin-line">
                 <span class="label">Total Expense</span>
                 <strong class="value">{{ m.expense }}</strong>
               </div>
-              <div class="fig net" [class.neg]="m.netNegative">
+              <div class="bar-track"><span class="bar-fill exp" [style.width.%]="m.expenseBar"></span></div>
+            </div>
+
+            <div class="fin-net" [class.neg]="m.netNegative">
+              <div>
                 <span class="label">{{ m.netNegative ? 'Shortfall' : 'Surplus' }}</span>
                 <strong class="value">{{ m.net }}</strong>
               </div>
+              <span class="chip">{{ m.marginPct }}% margin</span>
             </div>
-            <div class="ratio" role="img" [attr.aria-label]="'Expense is ' + m.expensePct + ' percent of revenue'">
-              <span class="ratio-fill" [style.width.%]="m.expensePct"></span>
-            </div>
-            <p class="ratio-note">Expense is {{ m.expensePct }}% of revenue</p>
-          }
+          </div>
+        </div>
+        }
         }
       </section>
 
       <section class="block" aria-labelledby="h-res">
         <h2 id="h-res">Water and energy</h2>
-        <ul class="res-list">
-          @if (isInitialLoad()) {
-            @for (_ of skeleton.resources; track $index) {
-              <li class="res"><div class="sk sk-chip small"></div><div class="sk sk-md"></div></li>
-            }
-          } @else {
-            @for (t of resources(); track t.id) {
-              <li class="res">
-                <span class="icon-chip small">
-                  <img [src]="'assets/icons/' + t.icon + '.svg'" alt="" width="22" height="22" loading="lazy" decoding="async" />
-                </span>
-                <span class="label">{{ t.label }}</span>
-                <strong class="value">{{ t.value }}</strong>
-              </li>
-            }
-          }
-        </ul>
+
+        @if (isInitialLoad()) {
+        <div class="sk sk-lg"></div>
+        <div class="sk sk-bar"></div>
+        <div class="sk sk-lg"></div>
+        } @else {
+        @if (water(); as w) {
+        <div class="water">
+          <div class="water-head">
+            <span class="icon-chip small">
+              <img src="assets/icons/water-saved.svg" alt="" width="22" height="22" loading="lazy" decoding="async" />
+            </span>
+            <div class="water-total">
+              <span class="label">Total water conserved</span>
+              <strong class="value">{{ w.total }}</strong>
+            </div>
+          </div>
+
+          <div class="split" role="img" [attr.aria-label]="'Saved ' + w.saved + ', recycled ' + w.recycled">
+            <span class="split-a" [style.width.%]="w.savedPct"></span>
+            <span class="split-b" [style.width.%]="w.recycledPct"></span>
+          </div>
+
+          <ul class="split-legend">
+            <li>
+              <span class="dot a" aria-hidden="true"></span>
+              <span class="label">Saved</span>
+              <strong class="value">{{ w.saved }}</strong>
+              <span class="share">{{ formatShare(w.savedPct) }}</span>
+            </li>
+            <li>
+              <span class="dot b" aria-hidden="true"></span>
+              <span class="label">Recycled</span>
+              <strong class="value">{{ w.recycled }}</strong>
+              <span class="share">{{ formatShare(w.recycledPct) }}</span>
+            </li>
+          </ul>
+        </div>
+        }
+
+        @if (energy(); as e) {
+        <div class="energy">
+          <span class="icon-chip">
+            <img src="assets/icons/energy.svg" alt="" width="28" height="28" loading="lazy" decoding="async" />
+          </span>
+          <div class="energy-text">
+            <span class="energy-label">Energy Saved</span>
+            <strong class="energy-value">{{ e }}</strong>
+          </div>
+        </div>
+        }
+        }
       </section>
     </div>
 
     <!-- People served -->
-    <section class="block" aria-labelledby="h-served">
+    <section class="block served" aria-labelledby="h-served">
       <div class="served-head">
-        <h2 id="h-served">People served</h2>
-        @if (!isInitialLoad()) {
+        <div class="served-title">
+          <h2 id="h-served">People served</h2>
+          @if (!isInitialLoad()) {
           <strong class="served-total">{{ peopleServedTotal() }}</strong>
+          }
+        </div>
+
+        @if (!isInitialLoad()) {
+        <div class="view-toggle" role="group" aria-label="Chart type" [style.--i]="servedView() === 'bar' ? 0 : 1">
+          <span class="vt-thumb" aria-hidden="true"></span>
+          <button type="button" [attr.aria-pressed]="servedView() === 'bar'" (click)="setServedView('bar')">Bar</button>
+          <button type="button" [attr.aria-pressed]="servedView() === 'donut'"
+            (click)="setServedView('donut')">Donut</button>
+        </div>
         }
       </div>
 
       @if (isInitialLoad()) {
-        <div class="sk sk-bar"></div>
-        <div class="legend">
-          @for (_ of skeleton.served; track $index) {
-            <div class="legend-item"><div class="sk sk-sm"></div><div class="sk sk-lg"></div></div>
-          }
+      <div class="sk sk-bar"></div>
+      <div class="legend">
+        @for (_ of skeleton.served; track $index) {
+        <div class="legend-item">
+          <div class="sk sk-sm"></div>
+          <div class="sk sk-lg"></div>
         </div>
+        }
+      </div>
       } @else {
+      <div class="served-body" [class.is-donut]="servedView() === 'donut'"
+        [attr.data-has-active]="activeIdx() !== null">
+
+        @if (servedView() === 'donut') {
+        <div class="donut" role="img" [attr.aria-label]="'People served breakdown, total ' + peopleServedTotal()">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <g transform="rotate(-90 100 100)">
+              <circle class="donut-track" cx="100" cy="100" r="76" fill="none" stroke-width="22" />
+              @for (t of served(); track t.id; let i = $index) {
+              <circle class="donut-seg" [class.active]="activeIdx() === i" [attr.data-i]="i" cx="100" cy="100" r="76"
+                fill="none" stroke-width="22" pathLength="100" [style.stroke-dasharray]="donut()[i].dash + ' 100'"
+                [style.stroke-dashoffset]="donut()[i].offset" (mouseenter)="setActive(i)"
+                (mouseleave)="setActive(null)" />
+              }
+            </g>
+          </svg>
+          <div class="donut-center" aria-live="polite">
+            @if (activeItem(); as a) {
+            <span class="dc-label">{{ a.label }}</span>
+            <strong class="dc-value">{{ a.value }}</strong>
+            <span class="dc-share">{{ formatShare(a.share) }}</span>
+            } @else {
+            <span class="dc-label">Total served</span>
+            <strong class="dc-value">{{ peopleServedTotal() }}</strong>
+            }
+          </div>
+        </div>
+        } @else {
         <div class="stack" aria-hidden="true">
           @for (t of served(); track t.id; let i = $index) {
-            <span class="seg-bar" [attr.data-i]="i" [style.width.%]="t.share"></span>
+          <span class="seg-bar" [attr.data-i]="i" [class.dim]="activeIdx() !== null && activeIdx() !== i"
+            [style.width.%]="t.share" (mouseenter)="setActive(i)" (mouseleave)="setActive(null)"></span>
           }
         </div>
+        }
 
         <ul class="legend">
           @for (t of served(); track t.id; let i = $index) {
-            <li class="legend-item" [attr.data-i]="i">
-              <span class="legend-head">
-                <img [src]="'assets/icons/' + t.icon + '.svg'" alt="" width="20" height="20" loading="lazy" decoding="async" />
-                <span class="label">{{ t.label }}</span>
-              </span>
-              <strong class="value">{{ t.value }}</strong>
-              <span class="share">{{ formatShare(t.share) }} of total</span>
-              @if (t.note) {
-                <span class="share">{{ t.note }}</span>
-              }
-            </li>
+          <li class="legend-item" tabindex="0" [attr.data-i]="i" [class.active]="activeIdx() === i"
+            [class.dim]="activeIdx() !== null && activeIdx() !== i" (mouseenter)="setActive(i)"
+            (mouseleave)="setActive(null)" (focus)="setActive(i)" (blur)="setActive(null)">
+            <span class="legend-head">
+              <img [src]="'assets/icons/' + t.icon + '.svg'" alt="" width="20" height="20" loading="lazy"
+                decoding="async" />
+              <span class="label">{{ t.label }}</span>
+              <span class="rank">#{{ i + 1 }}</span>
+            </span>
+            <strong class="value">{{ t.value }}</strong>
+            <span class="meter" aria-hidden="true"><span class="meter-fill" [style.width.%]="t.share"></span></span>
+            <span class="share">{{ formatShare(t.share) }} of total</span>
+            @if (t.note) {
+            <span class="share">{{ t.note }}</span>
+            }
+          </li>
           }
         </ul>
+      </div>
       }
     </section>
   </div>

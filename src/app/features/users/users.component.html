@@ -1,25 +1,45 @@
-<div class="page-header">
-  <div>
-    <h1>Manage Users</h1>
+<div class="aurora" aria-hidden="true"></div>
+
+<header class="page-header">
+  <div class="title-block">
+    <span class="eyebrow"><i class="dot"></i> Access Control</span>
+    <h1>Manage <span class="grad">Users</span></h1>
     <p>Directory of Suvidha staff, centre managers, and supervisors</p>
   </div>
-  <button mat-flat-button color="primary" type="button" (click)="showForm.set(!showForm())">
-    <mat-icon>{{ showForm() ? 'close' : 'person_add' }}</mat-icon>
-    {{ showForm() ? 'Cancel' : 'Invite User' }}
-  </button>
-</div>
+
+  <div class="header-actions">
+    <div class="count-chip">
+      <strong>{{ filteredUsers().length }}</strong>
+      <span>users</span>
+    </div>
+    <button class="cta" mat-flat-button type="button" (click)="showForm.set(!showForm())">
+      <mat-icon>{{ showForm() ? 'close' : 'person_add' }}</mat-icon>
+      {{ showForm() ? 'Cancel' : 'Invite User' }}
+    </button>
+  </div>
+</header>
 
 @if (showForm()) {
-  <mat-card appearance="outlined" class="form-card">
+  <section class="form-card glass">
+    <div class="form-title">
+      <mat-icon>bolt</mat-icon>
+      <div>
+        <h2>Invite a new user</h2>
+        <p>They will receive access as soon as they are added.</p>
+      </div>
+    </div>
+
     <form class="add-form" (ngSubmit)="addUser()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Full Name</mat-label>
         <input matInput [(ngModel)]="newName" name="name" required />
+        <mat-icon matPrefix>badge</mat-icon>
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Work Email</mat-label>
         <input matInput type="email" [(ngModel)]="newEmail" name="email" required />
+        <mat-icon matPrefix>alternate_email</mat-icon>
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -29,61 +49,87 @@
             <mat-option [value]="r">{{ r }}</mat-option>
           }
         </mat-select>
+        <mat-icon matPrefix>shield_person</mat-icon>
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Assigned Centre</mat-label>
         <input matInput [(ngModel)]="newCentre" name="centre" required />
+        <mat-icon matPrefix>location_on</mat-icon>
       </mat-form-field>
 
-      <button mat-flat-button color="primary" type="submit">Add User</button>
+      <button class="cta" mat-flat-button type="submit">
+        <mat-icon>add</mat-icon> Add User
+      </button>
     </form>
-  </mat-card>
+  </section>
 }
 
 <app-smooth-filter-bar
+  class="filter-bar"
   searchPlaceholder="Search by name, email, or centre..."
   [statusOptions]="['Active', 'Inactive']"
   (filterChange)="filters.set($event)"
 ></app-smooth-filter-bar>
 
-<mat-card appearance="outlined" class="table-card">
-  <table mat-table [dataSource]="filteredUsers()">
-    <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef>ID</th>
-      <td mat-cell *matCellDef="let u" class="mono">{{ u.id }}</td>
-    </ng-container>
+<section class="table-card glass">
+  <div class="table-scroll">
+    <table mat-table [dataSource]="filteredUsers()">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>ID</th>
+        <td mat-cell *matCellDef="let u" class="mono">#{{ u.id }}</td>
+      </ng-container>
 
-    <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>Name</th>
-      <td mat-cell *matCellDef="let u"><strong>{{ u.name }}</strong></td>
-    </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>User</th>
+        <td mat-cell *matCellDef="let u">
+          <div class="user-cell">
+            <span class="avatar">{{ u.name?.charAt(0) }}</span>
+            <div class="user-meta">
+              <strong>{{ u.name }}</strong>
+              <small>{{ u.email }}</small>
+            </div>
+          </div>
+        </td>
+      </ng-container>
 
-    <ng-container matColumnDef="email">
-      <th mat-header-cell *matHeaderCellDef>Email</th>
-      <td mat-cell *matCellDef="let u">{{ u.email }}</td>
-    </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let u" class="muted">{{ u.email }}</td>
+      </ng-container>
 
-    <ng-container matColumnDef="role">
-      <th mat-header-cell *matHeaderCellDef>Role</th>
-      <td mat-cell *matCellDef="let u"><span class="role-pill">{{ u.role }}</span></td>
-    </ng-container>
+      <ng-container matColumnDef="role">
+        <th mat-header-cell *matHeaderCellDef>Role</th>
+        <td mat-cell *matCellDef="let u"><span class="role-pill">{{ u.role }}</span></td>
+      </ng-container>
 
-    <ng-container matColumnDef="centre">
-      <th mat-header-cell *matHeaderCellDef>Centre</th>
-      <td mat-cell *matCellDef="let u">{{ u.centre }}</td>
-    </ng-container>
+      <ng-container matColumnDef="centre">
+        <th mat-header-cell *matHeaderCellDef>Centre</th>
+        <td mat-cell *matCellDef="let u">
+          <span class="centre"><mat-icon>location_on</mat-icon>{{ u.centre }}</span>
+        </td>
+      </ng-container>
 
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
-      <td mat-cell *matCellDef="let u">
-        <span class="badge" [class.active]="u.status === 'Active'" [class.inactive]="u.status === 'Inactive'">
-          {{ u.status }}
-        </span>
-      </td>
-    </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let u">
+          <span class="badge" [class.active]="u.status === 'Active'" [class.inactive]="u.status === 'Inactive'">
+            {{ u.status }}
+          </span>
+        </td>
+      </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-  </table>
-</mat-card>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns; let i = index"
+          [style.animation-delay.ms]="i * 40"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="empty" [attr.colspan]="displayedColumns.length">
+          <mat-icon>travel_explore</mat-icon>
+          <strong>No users found</strong>
+          <span>Try changing your search or filters.</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+</section>
