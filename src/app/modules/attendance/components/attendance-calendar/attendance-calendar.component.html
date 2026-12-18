@@ -1,0 +1,154 @@
+<div class="calendar-layout">
+  <section class="calendar-card">
+    <div class="calendar-toolbar">
+      <div class="month-nav">
+        <button type="button" class="nav-icon-btn" (click)="prevMonth()" [title]="'Previous Month' | attTr">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <h2 class="month-title">{{ monthLabel() }}</h2>
+        <button type="button" class="nav-icon-btn" (click)="nextMonth()" [title]="'Next Month' | attTr">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        <button type="button" class="today-btn" (click)="goToday()">
+          {{ 'Today' | attTr }}
+        </button>
+      </div>
+
+      <div class="calendar-legend">
+        <span class="legend-item"><span class="dot dot-green"></span>{{ 'Present' | attTr }}</span>
+        <span class="legend-item"><span class="dot dot-red"></span>{{ 'Absent' | attTr }}</span>
+        <span class="legend-item"><span class="dot dot-amber"></span>{{ 'Late / Half Day' | attTr }}</span>
+        <span class="legend-item"><span class="dot dot-blue"></span>{{ 'Leave / WFH' | attTr }}</span>
+        <span class="legend-item"><span class="dot dot-grey"></span>{{ 'Holiday / Week Off' | attTr }}</span>
+      </div>
+    </div>
+
+    <div class="weekdays-row">
+      @for (day of weekDays; track day) {
+        <div class="weekday-cell">{{ day }}</div>
+      }
+    </div>
+
+    <div class="days-grid">
+      @for (cell of calendarCells(); track cell.dateStr) {
+        <button
+          type="button"
+          class="day-cell"
+          [class.outside-month]="!cell.isCurrentMonth"
+          [class.is-today]="cell.isToday"
+          [class.is-selected]="selectedCell()?.dateStr === cell.dateStr"
+          [class.cell-green]="cell.dotColor === 'green'"
+          [class.cell-red]="cell.dotColor === 'red'"
+          [class.cell-amber]="cell.dotColor === 'amber'"
+          [class.cell-blue]="cell.dotColor === 'blue'"
+          [class.cell-grey]="cell.dotColor === 'grey'"
+          (click)="selectDay(cell)"
+        >
+          <div class="day-top">
+            <span class="day-num">{{ cell.dayNumber }}</span>
+            @if (cell.dotColor !== 'none') {
+              <span class="dot" [class]="'dot-' + cell.dotColor"></span>
+            }
+          </div>
+
+          @if (cell.isCurrentMonth && cell.record) {
+            <div class="day-status-text">{{ cell.record.status | attTr }}</div>
+            @if (cell.record.checkIn) {
+              <div class="day-time-mini">{{ cell.record.checkIn }}</div>
+            }
+          } @else if (cell.isCurrentMonth && cell.isWeekend) {
+            <div class="day-status-text muted">{{ 'Week Off' | attTr }}</div>
+          }
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Crisp Day Detail Drawer -->
+  @if (selectedCell(); as cell) {
+    <aside class="day-drawer">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-eyebrow">{{ 'Day Details' | attTr }}</span>
+          <h3 class="drawer-date">{{ cell.dateStr }}</h3>
+        </div>
+        <button type="button" class="close-drawer-btn" (click)="closeDrawer()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      @if (cell.record; as rec) {
+        <div class="drawer-body">
+          <div class="drawer-status-row">
+            <span class="status-pill" [class]="getStatusBadgeClass(cell.dotColor)">
+              {{ rec.status | attTr }}
+            </span>
+            <span class="source-chip" [class.is-proxy]="rec.source === 'PROXY'">
+              {{ rec.source }}
+            </span>
+          </div>
+
+          @if (rec.source === 'PROXY' && rec.markedBy) {
+            <div class="audit-banner">
+              <mat-icon>verified_user</mat-icon>
+              <span>{{ 'Marked by {name}' | attTr: { name: rec.markedBy } }}</span>
+            </div>
+          }
+
+          <div class="detail-grid">
+            <div class="detail-box">
+              <span class="detail-label">{{ 'Check In' | attTr }}</span>
+              <span class="detail-val">{{ rec.checkIn || '--:--' }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">{{ 'Check Out' | attTr }}</span>
+              <span class="detail-val">{{ rec.checkOut || '--:--' }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">{{ 'Duration' | attTr }}</span>
+              <span class="detail-val">{{ attendanceService.formatDuration(rec.totalMinutes) }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">{{ 'Work Mode' | attTr }}</span>
+              <span class="detail-val">{{ rec.workMode | attTr }}</span>
+            </div>
+          </div>
+
+          <div class="remarks-block">
+            <span class="detail-label">{{ 'Remarks' | attTr }}</span>
+            <p>{{ rec.remarks || ('No remarks recorded' | attTr) }}</p>
+          </div>
+
+          @if (canRegularize(cell)) {
+            <button
+              type="button"
+              class="regularize-cta"
+              (click)="onRequestRegularization(cell.dateStr)"
+            >
+              <mat-icon>edit_calendar</mat-icon>
+              <span>{{ 'Request Regularization' | attTr }}</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="drawer-body">
+          <div class="empty-drawer-info">
+            <mat-icon>event_busy</mat-icon>
+            <p>{{ cell.isWeekend ? ('Week Off' | attTr) : ('Unmarked' | attTr) }}</p>
+          </div>
+
+          @if (canRegularize(cell)) {
+            <button
+              type="button"
+              class="regularize-cta"
+              (click)="onRequestRegularization(cell.dateStr)"
+            >
+              <mat-icon>edit_calendar</mat-icon>
+              <span>{{ 'Request Regularization' | attTr }}</span>
+            </button>
+          }
+        </div>
+      }
+    </aside>
+  }
+</div>

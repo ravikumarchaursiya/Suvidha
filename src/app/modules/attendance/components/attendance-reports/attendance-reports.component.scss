@@ -1,0 +1,213 @@
+.reports-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.reports-filter-card,
+.reports-table-card {
+  background: var(--att-surface, #ffffff);
+  border: 1px solid var(--att-border, #e2e8f0);
+  border-radius: 20px;
+  padding: 1.35rem;
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+}
+
+.reports-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--att-ink, #0f172a);
+  }
+
+  .report-summary-line {
+    margin: 0.2rem 0 0;
+    font-size: 0.82rem;
+    color: var(--att-muted, #64748b);
+    font-weight: 600;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.btn-reset,
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border-radius: 11px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.btn-reset {
+  border: 1px solid var(--att-border, #cbd5e1);
+  background: var(--att-subtle, #f8fafc);
+  color: var(--att-ink, #334155);
+}
+
+.btn-export {
+  border: 0;
+  background: linear-gradient(135deg, #0f8b8d 0%, #10b981 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.4);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.filters-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--att-muted, #475569);
+  }
+
+  input,
+  select {
+    width: 100%;
+    padding: 0.55rem 0.78rem;
+    border-radius: 10px;
+    border: 1px solid var(--att-border, #cbd5e1);
+    background: var(--att-surface, #ffffff);
+    color: var(--att-ink, #0f172a);
+    font-size: 0.84rem;
+    outline: none;
+
+    &:focus {
+      border-color: #005baa;
+    }
+  }
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+
+  th {
+    text-align: left;
+    padding: 0.72rem 0.65rem;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--att-muted, #64748b);
+    border-bottom: 1px solid var(--att-border, #e2e8f0);
+  }
+
+  td {
+    padding: 0.72rem 0.65rem;
+    border-bottom: 1px solid var(--att-border, #f1f5f9);
+    font-size: 0.85rem;
+    color: var(--att-ink, #1e293b);
+  }
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-mini {
+  display: flex;
+  flex-direction: column;
+
+  .name {
+    font-weight: 700;
+    color: var(--att-ink, #0f172a);
+  }
+
+  .id {
+    font-size: 0.73rem;
+    color: var(--att-muted, #64748b);
+  }
+}
+
+.status-pill {
+  display: inline-flex;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+
+  &.pill-green { background: #dcfce7; color: #166534; }
+  &.pill-red { background: #fee2e2; color: #991b1b; }
+  &.pill-amber { background: #fef3c7; color: #92400e; }
+  &.pill-blue { background: #dbeafe; color: #1e40af; }
+  &.pill-grey { background: #e2e8f0; color: #475569; }
+}
+
+.audit-chip {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 8px;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.self-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--att-muted, #64748b);
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 2.25rem;
+  color: var(--att-muted, #64748b);
+}
+
+.att-paginator {
+  margin-top: 0.75rem;
+  background: transparent;
+  border-top: 1px solid var(--att-border, #f1f5f9);
+}
+
+@media (max-width: 1024px) {
+  .filters-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .filters-row {
+    grid-template-columns: 1fr;
+  }
+}

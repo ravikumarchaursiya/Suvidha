@@ -1,264 +1,576 @@
-<header class="page-header">
-  <div>
-    <span class="label">{{ 'Access control' | tr }}</span>
-    <h1>{{ 'Manage Roles' | tr }}</h1>
-    <p>{{ 'Configure local permission profiles.' | tr }}</p>
-  </div>
-  <button class="primary" [disabled]="dirty" (click)="edit('Create role', editor)">
-    {{ 'Create role' | tr }}
-  </button>
-</header>
-<div class="roles-layout">
-  <aside class="role-list">
-    <h2>
-      {{ 'Roles' | tr }} <span>{{ profiles.length }}</span>
-    </h2>
-    <div class="profile-grid">
-      @for (p of profiles; track p.name) {
-        <button
-          [attr.aria-pressed]="current === p"
-          [disabled]="dirty && current !== p"
-          (click)="select(p)"
-        >
-          <small>
-            @if (p.system) {
-              {{ 'System role' | tr }}
-            } @else {
-              {{ 'Custom role' | tr }}
-            }</small
-          ><strong>{{ p.name | tr }}</strong
-          ><span>{{ count(p.name) }} {{ 'users' | tr }}</span>
-          @if (p.description !== p.name) {
-            <small>{{ p.description | tr }}</small>
-          }
-        </button>
-      }
+<div class="roles-page">
+  @if (toastMsg(); as msg) {
+    <div class="toast-pill">
+      <mat-icon>check_circle</mat-icon>
+      <span>{{ msg }}</span>
     </div>
-  </aside>
-  <section class="panel">
-    <div class="page-header">
-      <div>
-        <span class="label">{{ 'Permission matrix' | tr }}</span>
-        <h2>{{ current.name | tr }}</h2>
-        <p>
-          {{ draft.size }} {{ 'permissions enabled' | tr }} · {{ count(current.name) }}
-          {{ 'users' | tr }}
-        </p>
-      </div>
-      <div class="controls">
-        <button aria-haspopup="dialog" (click)="openComparison(comparison)">
-          {{ 'Compare roles' | tr }}
-        </button>
-        <button aria-haspopup="dialog" (click)="memberQuery = ''; members.showModal()">
-          {{ 'Assigned staff' | tr }}
-        </button>
-        <button [disabled]="dirty" (click)="edit('Duplicate role', editor)">
-          {{ 'Duplicate role' | tr }}</button><button
-          [disabled]="dirty || locked"
-          (click)="edit('Edit details', editor)"
-        >
-          {{ 'Edit details' | tr }}
-        </button>
-      </div>
-    </div>
-    @if (locked) {
-      <p class="protected">{{ 'Super Admin permissions are protected.' | tr }}</p>
-    } @else {
-      <label
-        >{{ 'Permission template' | tr
-        }}<select #template (change)="preset(template.value); template.value = ''">
-          <option value="">{{ 'Choose a template' | tr }}</option>
-          @for (t of ['Full access', 'Read and export', 'Read only']; track t) {
-            <option [value]="t">{{ t | tr }}</option>
-          }
-        </select></label
-      >
-    }
-    <details class="filter-panel">
-      <summary>
-        <span>{{ 'Filters' | tr }}</span>
-        @if (query || changesOnly) {
-          <small>{{ 'Filters applied' | tr }}</small>
-        }
-      </summary>
-      <div class="matrix-filters">
-        <label>{{ 'Find a module' | tr }}<input type="search" [(ngModel)]="query" /></label>
-        @if (!locked) {
-          <label class="switch"
-            ><input type="checkbox" [(ngModel)]="changesOnly" />{{ 'Changed only' | tr }}</label
-          >
-        }
-      </div>
-    </details>
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'Module' | tr }}</th>
-            @for (a of actions; track a) {
-              <th>
-                <button
-                  [disabled]="locked || !visibleModules.length"
-                  [attr.title]="'Toggle visible column' | tr"
-                  (click)="column(a)"
-                >
-                  {{ a | tr }}
-                </button>
-              </th>
-            }
-            <th>{{ 'Actions' | tr }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (m of visibleModules; track m) {
-            <tr>
-              <th>{{ m | tr }}</th>
-              @for (a of actions; track a) {
-                <td [class.changed]="changed(m + '/' + a)">
-                  @if (allowed(m).includes(a)) {
-                    <input
-                      type="checkbox"
-                      [attr.aria-label]="(m | tr) + ' · ' + (a | tr)"
-                      [checked]="draft.has(m + '/' + a)"
-                      [disabled]="locked"
-                      (change)="toggle([m + '/' + a])"
-                    />
-                  } @else {
-                    —
-                  }
-                </td>
-              }
-              <td>
-                <button [disabled]="locked" (click)="row(m)">
-                  @if (rowComplete(m)) {
-                    {{ 'Clear row' | tr }}
-                  } @else {
-                    {{ 'Select row' | tr }}
-                  }
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="7" class="empty">
-                {{ 'No matching records' | tr }}
-                <button (click)="resetFilters()">{{ 'Clear filters' | tr }}</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (!locked) {
-      <div class="controls save-bar">
-        @if (dirty) {
-          <details>
-            <summary>{{ 'Unsaved changes' | tr }} ({{ changes.length }})</summary>
-            <ul>
-              @for (key of changes; track key) {
-                <li>
-                  <b>{{ (draft.has(key) ? 'Added' : 'Removed') | tr }}</b> ·
-                  {{ key.split('/')[0] | tr }} · {{ key.split('/')[1] | tr }}
-                </li>
-              }
-            </ul>
-          </details>
-        }
-        <button [disabled]="!dirty" (click)="discard()">{{ 'Discard changes' | tr }}</button><button
-          class="primary"
-          [disabled]="!dirty"
-          (click)="save()"
-        >
-          {{ 'Save permissions' | tr }}
-        </button>
-      </div>
-    }
-  </section>
-</div>
-<p role="status">{{ notice | tr }}</p>
-<p role="alert">{{ error | tr }}</p>
-<dialog #editor aria-labelledby="role-editor-heading">
-  <app-language-switcher />
-  <form (ngSubmit)="submit(editor)">
-    <h2 id="role-editor-heading">{{ mode | tr }}</h2>
-    <label
-      >{{ 'Name' | tr
-      }}<input
-        name="name"
-        required
-        [disabled]="mode === 'Edit details'"
-        [(ngModel)]="name" /></label
-    ><label
-      >{{ 'Description' | tr }}<textarea name="description" [(ngModel)]="description"></textarea>
-    </label>
-    <p role="alert">{{ error | tr }}</p>
-    <button type="button" (click)="editor.close()">{{ 'Cancel' | tr }}</button><button
-      class="primary"
-      [disabled]="!name.trim()"
-    >
-      {{ 'Save' | tr }}
-    </button>
-  </form>
-</dialog>
+  }
 
-<dialog #comparison class="inspection" aria-labelledby="comparison-heading">
-  <div class="inspection-head">
-    <h2 id="comparison-heading">{{ 'Compare roles' | tr }}</h2>
-    <app-language-switcher />
-  </div>
-  <p>
-    {{ current.name | tr }}
-    @if (dirty) {
-      · {{ 'Unsaved changes' | tr }}
-    }
-  </p>
-  <label
-    >{{ 'Compare with' | tr
-    }}<select [(ngModel)]="comparisonName">
-      @for (profile of profiles; track profile.name) {
-        @if (profile.name !== current.name) {
-          <option [value]="profile.name">{{ profile.name | tr }}</option>
-        }
+  <!-- Top Header -->
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'Access control' | roleTr }}</span>
+      <h1>{{ 'Manage Roles' | roleTr }}</h1>
+      <p>{{ 'Configure local permission profiles.' | roleTr }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="isDirty()"
+      (click)="openRoleModal('create')"
+    >
+      <mat-icon>add</mat-icon>
+      <span>{{ 'Create role' | roleTr }}</span>
+    </button>
+  </header>
+
+  <div class="roles-layout">
+    <!-- Left Panel: Roles Sidebar -->
+    <aside class="roles-sidebar">
+      <div class="sidebar-top">
+        <h2>
+          <span>{{ 'Roles' | roleTr }}</span>
+          <span class="count-badge">{{ rolesService.profiles().length }}</span>
+        </h2>
+
+        <div class="role-search-wrap">
+          <mat-icon>search</mat-icon>
+          <input
+            type="search"
+            [ngModel]="roleSearch()"
+            (ngModelChange)="roleSearch.set($event)"
+            [placeholder]="'Search roles...' | roleTr"
+          />
+        </div>
+      </div>
+
+      @if (rolesService.isLoading()) {
+        <div class="sidebar-skeletons">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="role-skeleton"></div>
+          }
+        </div>
+      } @else {
+        <div class="profile-list">
+          @for (p of filteredProfiles(); track p.name) {
+            <button
+              type="button"
+              class="role-card"
+              [class.selected]="currentProfile().name === p.name"
+              [style.border-left-color]="p.color"
+              [disabled]="isDirty() && currentProfile().name !== p.name"
+              (click)="selectProfile(p)"
+            >
+              <div class="role-card-top">
+                <span class="role-type-badge" [class.is-system]="p.system">
+                  <mat-icon>{{ p.system ? 'lock' : 'tune' }}</mat-icon>
+                  <span>{{ (p.system ? 'System role' : 'Custom role') | roleTr }}</span>
+                </span>
+                <span class="color-dot" [style.background-color]="p.color"></span>
+              </div>
+
+              <strong class="role-card-name">{{ p.name | roleTr }}</strong>
+              <p class="role-card-desc">{{ p.description | roleTr }}</p>
+
+              <div class="role-card-meta">
+                <span>{{ '{count} enabled' | roleTr: { count: p.grants.length } }}</span>
+                <span>•</span>
+                <span>{{ formatUserCount(p.name) }}</span>
+              </div>
+            </button>
+          }
+        </div>
       }
-    </select></label
-  >
-  <p aria-live="polite">{{ 'Permission differences' | tr }} · {{ differences.length }}</p>
-  <div class="inspection-list">
-    @for (diff of differences; track diff.module + '/' + diff.action) {
-      <div>
-        <strong>{{ diff.module | tr }} · {{ diff.action | tr }}</strong
-        ><small
-          >{{ 'Granted only to' | tr }} ·
-          {{ (diff.current ? current.name : comparisonName) | tr }}</small
-        >
+    </aside>
+
+    <!-- Right Panel: Permission Matrix -->
+    <section class="matrix-panel">
+      <div class="matrix-header">
+        <div>
+          <span class="eyebrow">{{ 'Permission matrix' | roleTr }}</span>
+          <div class="matrix-title-row">
+            <span class="color-dot lg" [style.background-color]="currentProfile().color"></span>
+            <h2>{{ currentProfile().name | roleTr }}</h2>
+          </div>
+          <p class="matrix-sub">
+            {{ '{count} enabled' | roleTr: { count: draftGrants().size } }} ·
+            {{ formatUserCount(currentProfile().name) }}
+          </p>
+        </div>
+
+        <div class="matrix-controls">
+          <button type="button" class="ctrl-btn" (click)="openCompareModal()">
+            <mat-icon>compare_arrows</mat-icon>
+            <span>{{ 'Compare roles' | roleTr }}</span>
+          </button>
+
+          <button type="button" class="ctrl-btn" (click)="openStaffDrawer()">
+            <mat-icon>groups</mat-icon>
+            <span>{{ 'Assigned staff' | roleTr }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="ctrl-btn"
+            [disabled]="isDirty()"
+            (click)="openRoleModal('duplicate')"
+          >
+            <mat-icon>content_copy</mat-icon>
+            <span>{{ 'Duplicate role' | roleTr }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="ctrl-btn"
+            [disabled]="isDirty() || isLocked()"
+            [matTooltip]="isLocked() ? ('Protected system role cannot be modified' | roleTr) : ''"
+            (click)="openRoleModal('edit')"
+          >
+            <mat-icon>edit</mat-icon>
+            <span>{{ 'Edit details' | roleTr }}</span>
+          </button>
+
+          @if (!currentProfile().system) {
+            <button
+              type="button"
+              class="ctrl-btn danger"
+              [disabled]="!canDeleteCurrent()"
+              [matTooltip]="
+                !canDeleteCurrent()
+                  ? ('Reassign all assigned users before deleting this role.' | roleTr)
+                  : ''
+              "
+              (click)="deleteCurrentRole()"
+            >
+              <mat-icon>delete_outline</mat-icon>
+              <span>{{ 'Delete role' | roleTr }}</span>
+            </button>
+          }
+        </div>
       </div>
-    } @empty {
-      <p>{{ 'Both roles have the same permissions.' | tr }}</p>
-    }
-  </div>
-  <button autofocus (click)="comparison.close()">{{ 'Close' | tr }}</button>
-</dialog>
-<dialog #members class="inspection" aria-labelledby="members-heading">
-  <div class="inspection-head">
-    <h2 id="members-heading">{{ 'Assigned staff' | tr }}</h2>
-    <app-language-switcher />
-  </div>
-  <p>{{ current.name | tr }} · {{ count(current.name) }} {{ 'users' | tr }}</p>
-  <label>{{ 'Search' | tr }}<input autofocus type="search" [(ngModel)]="memberQuery" /></label>
-  <div class="inspection-list">
-    @for (member of matchingMembers; track member.id) {
-      <div>
-        <strong>{{ member.name }}</strong><span
-          class="badge"
-          [class.active]="member.status === 'Active'"
-          >{{ member.status | tr }}</span
+
+      <!-- Protected Banner OR Template Picker -->
+      @if (isLocked()) {
+        <div class="protected-banner">
+          <div class="protected-icon">
+            <mat-icon>lock</mat-icon>
+          </div>
+          <div>
+            <strong>{{ 'Super Admin permissions are protected.' | roleTr }}</strong>
+            <p>
+              {{
+                'Protected system role: Core Super Admin permissions are locked to prevent accidental lockout.'
+                  | roleTr
+              }}
+            </p>
+          </div>
+        </div>
+      } @else {
+        <div class="template-row">
+          <label for="perm-template">{{ 'Permission template' | roleTr }}</label>
+          <select
+            id="perm-template"
+            #tpl
+            (change)="applyTemplate(tpl.value); tpl.value = ''"
+          >
+            <option value="">{{ 'Choose a template' | roleTr }}</option>
+            @for (t of ['Full access', 'Read and export', 'Read only']; track t) {
+              <option [value]="t">{{ t | roleTr }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <!-- Smart Matrix Filters -->
+      <div class="filter-bar-wrap">
+        <button
+          type="button"
+          class="filter-toggle"
+          (click)="filtersExpanded.set(!filtersExpanded())"
         >
-        <small>{{ member.email }} · {{ member.id }}</small
-        ><small>{{ member.centre }}</small>
+          <mat-icon>filter_list</mat-icon>
+          <span>{{ 'Filters' | roleTr }}</span>
+          @if (moduleQuery() || stateFilter() !== 'ALL' || categoryFilter() !== 'ALL' || changesOnly()) {
+            <span class="filter-active-dot"></span>
+          }
+          <mat-icon>{{ filtersExpanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+
+        @if (filtersExpanded()) {
+          <div class="matrix-filters-grid">
+            <div class="m-field">
+              <label for="mod-search">{{ 'Find a module' | roleTr }}</label>
+              <input
+                id="mod-search"
+                type="search"
+                [ngModel]="moduleQuery()"
+                (ngModelChange)="moduleQuery.set($event)"
+                [placeholder]="'Find a module' | roleTr"
+              />
+            </div>
+
+            <div class="m-field">
+              <label for="mod-state">{{ 'State' | roleTr }}</label>
+              <select
+                id="mod-state"
+                [ngModel]="stateFilter()"
+                (ngModelChange)="stateFilter.set($event)"
+              >
+                <option value="ALL">{{ 'All' | roleTr }}</option>
+                <option value="ENABLED">{{ 'Enabled only' | roleTr }}</option>
+                <option value="DISABLED">{{ 'Disabled only' | roleTr }}</option>
+              </select>
+            </div>
+
+            <div class="m-field">
+              <label for="mod-cat">{{ 'Category' | roleTr }}</label>
+              <select
+                id="mod-cat"
+                [ngModel]="categoryFilter()"
+                (ngModelChange)="categoryFilter.set($event)"
+              >
+                <option value="ALL">{{ 'All' | roleTr }}</option>
+                <option value="Core">{{ 'Core' | roleTr }}</option>
+                <option value="Management">{{ 'Management' | roleTr }}</option>
+                <option value="Reports">{{ 'Reports' | roleTr }}</option>
+              </select>
+            </div>
+
+            @if (!isLocked()) {
+              <label class="changed-check">
+                <input
+                  type="checkbox"
+                  [ngModel]="changesOnly()"
+                  (ngModelChange)="changesOnly.set($event)"
+                />
+                <span>{{ 'Changed only' | roleTr }}</span>
+              </label>
+            }
+
+            <button type="button" class="reset-filter-btn" (click)="resetMatrixFilters()">
+              {{ 'Clear filters' | roleTr }}
+            </button>
+          </div>
+        }
       </div>
-    } @empty {
-      <p>{{ 'No matching records' | tr }}</p>
-    }
+
+      <!-- Matrix Table -->
+      <div class="matrix-table-card">
+        <div class="table-scroll">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th>{{ 'Module' | roleTr }}</th>
+                @for (action of actions; track action) {
+                  <th class="col-action">
+                    <button
+                      type="button"
+                      class="col-toggle-btn"
+                      [disabled]="isLocked() || visibleModules().length === 0"
+                      [matTooltip]="getActionTooltip(action)"
+                      (click)="toggleColumn(action)"
+                    >
+                      <span>{{ action | roleTr }}</span>
+                      @if (action === 'Override' || action === 'Export') {
+                        <mat-icon class="info-mini">info_outline</mat-icon>
+                      }
+                    </button>
+                  </th>
+                }
+                <th class="col-row-actions">{{ 'Actions' | roleTr }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (mod of visibleModules(); track mod) {
+                <tr>
+                  <td class="mod-cell">
+                    <span class="mod-name">{{ mod | roleTr }}</span>
+                    <span class="mod-cat">{{ rolesService.getModuleCategory(mod) | roleTr }}</span>
+                  </td>
+
+                  @for (action of actions; track action) {
+                    @let key = mod + '/' + action;
+                    <td class="check-cell" [class.is-changed]="isKeyChanged(key)">
+                      @if (rolesService.allowedActions(mod).includes(action)) {
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="draftGrants().has(key)"
+                          [disabled]="isLocked()"
+                          [matTooltip]="isLocked() ? ('Protected system role cannot be modified' | roleTr) : ''"
+                          (change)="togglePermission(key)"
+                        />
+                      } @else {
+                        <span class="dash-cell">—</span>
+                      }
+                    </td>
+                  }
+
+                  <td class="row-action-cell">
+                    <button
+                      type="button"
+                      class="row-toggle-btn"
+                      [disabled]="isLocked()"
+                      [matTooltip]="isLocked() ? ('Protected system role cannot be modified' | roleTr) : ''"
+                      (click)="toggleRow(mod)"
+                    >
+                      {{ (isRowComplete(mod) ? 'Clear row' : 'Grant row') | roleTr }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-matrix">
+                    <p>{{ 'No matching records' | roleTr }}</p>
+                    <button type="button" class="btn-outline sm" (click)="resetMatrixFilters()">
+                      {{ 'Clear filters' | roleTr }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
-  <button (click)="members.close()">{{ 'Close' | tr }}</button>
-</dialog>
+
+  <!-- Sticky Bottom Save Bar -->
+  @if (!isLocked() && isDirty()) {
+    <div class="sticky-save-bar">
+      <div class="save-bar-info">
+        <mat-icon>pending_actions</mat-icon>
+        <span>{{ '{count} changes unsaved' | roleTr: { count: changedKeys().length } }}</span>
+      </div>
+      <div class="save-bar-actions">
+        <button type="button" class="btn-discard" (click)="discardChanges()">
+          {{ 'Discard' | roleTr }}
+        </button>
+        <button type="button" class="btn-save" (click)="saveChanges()">
+          <mat-icon>save</mat-icon>
+          <span>{{ 'Save Changes' | roleTr }}</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Compare Roles Modal -->
+  @if (compareModalOpen()) {
+    <div class="modal-backdrop" (click)="compareModalOpen.set(false)">
+      <div class="modal-card wide" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>{{ 'Compare roles' | roleTr }}</h3>
+          <button type="button" class="close-btn" (click)="compareModalOpen.set(false)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="compare-toolbar">
+          <div class="compare-selects">
+            <div class="c-field">
+              <label>{{ 'Role A' | roleTr }}</label>
+              <select [ngModel]="compareRoleA()" (ngModelChange)="compareRoleA.set($event)">
+                @for (p of rolesService.profiles(); track p.name) {
+                  <option [value]="p.name">{{ p.name | roleTr }}</option>
+                }
+              </select>
+            </div>
+            <mat-icon class="vs-icon">compare_arrows</mat-icon>
+            <div class="c-field">
+              <label>{{ 'Role B' | roleTr }}</label>
+              <select [ngModel]="compareRoleB()" (ngModelChange)="compareRoleB.set($event)">
+                @for (p of rolesService.profiles(); track p.name) {
+                  <option [value]="p.name">{{ p.name | roleTr }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <label class="diff-toggle">
+            <input
+              type="checkbox"
+              [ngModel]="compareDiffOnly()"
+              (ngModelChange)="compareDiffOnly.set($event)"
+            />
+            <span>{{ 'Show differences only' | roleTr }}</span>
+          </label>
+        </div>
+
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>{{ 'Module' | roleTr }}</th>
+                <th>{{ 'Actions' | roleTr }}</th>
+                <th>{{ compareRoleA() | roleTr }}</th>
+                <th>{{ compareRoleB() | roleTr }}</th>
+                <th>{{ 'Status' | roleTr }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of compareRows(); track row.module + row.action) {
+                <tr [class]="'diff-' + row.status">
+                  <td>{{ row.module | roleTr }}</td>
+                  <td>{{ row.action | roleTr }}</td>
+                  <td>
+                    <mat-icon [class.has]="row.inA">{{ row.inA ? 'check_circle' : 'remove' }}</mat-icon>
+                  </td>
+                  <td>
+                    <mat-icon [class.has]="row.inB">{{ row.inB ? 'check_circle' : 'remove' }}</mat-icon>
+                  </td>
+                  <td>
+                    @if (row.status === 'ONLY_A') {
+                      <span class="diff-pill only-a">{{ 'Only in {name}' | roleTr: { name: compareRoleA() } }}</span>
+                    } @else if (row.status === 'ONLY_B') {
+                      <span class="diff-pill only-b">{{ 'Only in {name}' | roleTr: { name: compareRoleB() } }}</span>
+                    } @else {
+                      <span class="diff-pill same">{{ 'Same' | roleTr }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Assigned Staff Slide-Over Drawer -->
+  @if (staffDrawerOpen()) {
+    <div class="drawer-backdrop" (click)="staffDrawerOpen.set(false)">
+      <aside class="staff-drawer" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <div>
+            <span class="eyebrow">{{ currentProfile().name | roleTr }}</span>
+            <h3>{{ 'Assigned staff' | roleTr }} ({{ assignedStaff().length }})</h3>
+          </div>
+          <button type="button" class="close-btn" (click)="staffDrawerOpen.set(false)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="drawer-search">
+          <mat-icon>search</mat-icon>
+          <input
+            type="search"
+            [ngModel]="staffQuery()"
+            (ngModelChange)="staffQuery.set($event)"
+            [placeholder]="'Search' | roleTr"
+          />
+        </div>
+
+        <div class="staff-list">
+          @for (user of assignedStaff(); track user.id) {
+            <div class="staff-item">
+              <div class="staff-info">
+                <strong>{{ user.name }}</strong>
+                <span>{{ user.id }} • {{ user.centre }}</span>
+                <small>{{ user.email }}</small>
+              </div>
+
+              <div class="staff-reassign">
+                <select
+                  [ngModel]="getReassignTarget(user.id)"
+                  (ngModelChange)="setReassignTarget(user.id, $event)"
+                >
+                  @for (p of rolesService.profiles(); track p.name) {
+                    @if (p.name !== currentProfile().name) {
+                      <option [value]="p.name">{{ p.name | roleTr }}</option>
+                    }
+                  }
+                </select>
+                <button type="button" class="mini-reassign-btn" (click)="reassignUser(user)">
+                  {{ 'Reassign role' | roleTr }}
+                </button>
+                <button type="button" class="mini-remove-btn" (click)="removeUserFromRole(user)">
+                  {{ 'Remove' | roleTr }}
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-staff">
+              <mat-icon>person_off</mat-icon>
+              <p>{{ 'No matching records' | roleTr }}</p>
+            </div>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+
+  <!-- Create / Duplicate / Edit Role Modal -->
+  @if (roleModalOpen()) {
+    <div class="modal-backdrop" (click)="roleModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>
+            @if (roleModalMode() === 'create') {
+              {{ 'Create role' | roleTr }}
+            } @else if (roleModalMode() === 'duplicate') {
+              {{ 'Duplicate role' | roleTr }}
+            } @else {
+              {{ 'Edit details' | roleTr }}
+            }
+          </h3>
+          <button type="button" class="close-btn" (click)="roleModalOpen.set(false)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <form [formGroup]="roleForm" (ngSubmit)="saveRoleModal()" class="role-modal-form">
+          @if (roleModalError()) {
+            <div class="modal-error">{{ roleModalError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="r-name">{{ 'Role Name' | roleTr }} *</label>
+            <input id="r-name" type="text" formControlName="name" />
+          </div>
+
+          <div class="form-field">
+            <label for="r-desc">{{ 'Description' | roleTr }} *</label>
+            <input id="r-desc" type="text" formControlName="description" />
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'Role Color Accent' | roleTr }}</label>
+            <div class="color-swatches">
+              @for (c of colorOptions; track c) {
+                <button
+                  type="button"
+                  class="swatch-btn"
+                  [style.background-color]="c"
+                  [class.active]="roleForm.controls.color.value === c"
+                  (click)="roleForm.controls.color.setValue(c)"
+                ></button>
+              }
+            </div>
+          </div>
+
+          @if (roleModalMode() === 'create') {
+            <div class="form-field">
+              <label for="r-clone">{{ 'Clone permissions from' | roleTr }}</label>
+              <select id="r-clone" formControlName="cloneFrom">
+                <option value="">{{ 'None (Start blank)' | roleTr }}</option>
+                @for (p of rolesService.profiles(); track p.name) {
+                  <option [value]="p.name">{{ p.name | roleTr }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="roleModalOpen.set(false)">
+              {{ 'Cancel' | roleTr }}
+            </button>
+            <button type="submit" class="btn-primary">
+              {{ 'Save' | roleTr }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

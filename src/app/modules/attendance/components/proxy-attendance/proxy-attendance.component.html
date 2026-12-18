@@ -1,0 +1,203 @@
+@if (!isAuthorized()) {
+  <section class="restricted-card">
+    <div class="restricted-icon">
+      <mat-icon>lock</mat-icon>
+    </div>
+    <h3>{{ 'Access Restricted' | attTr }}</h3>
+    <p>{{ 'Proxy attendance marking is only available to Super Admin and authorized Centre Managers.' | attTr }}</p>
+  </section>
+} @else {
+  <section class="proxy-container">
+    <!-- Top Audit & Filter Card -->
+    <div class="proxy-controls-card">
+      <div class="proxy-header">
+        <div class="proxy-title-group">
+          <div class="admin-shield">
+            <mat-icon>admin_panel_settings</mat-icon>
+          </div>
+          <div>
+            <h3>{{ 'Proxy Attendance Marking' | attTr }}</h3>
+            <p>{{ 'Authorized admin override with mandatory audit trail' | attTr }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="filters-grid">
+        <div class="field-group">
+          <label for="proxy-date">{{ 'Select Date' | attTr }}</label>
+          <input
+            id="proxy-date"
+            type="date"
+            [ngModel]="selectedDate()"
+            (ngModelChange)="selectedDate.set($event)"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="proxy-dept">{{ 'Department' | attTr }}</label>
+          <select
+            id="proxy-dept"
+            [ngModel]="selectedDepartment()"
+            (ngModelChange)="selectedDepartment.set($event); onFilterChange()"
+          >
+            <option value="ALL">{{ 'All Departments' | attTr }}</option>
+            @for (dept of attendanceService.departments(); track dept) {
+              <option [value]="dept">{{ dept }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="proxy-search">{{ 'Search Staff' | attTr }}</label>
+          <div class="search-input-wrap">
+            <mat-icon>search</mat-icon>
+            <input
+              id="proxy-search"
+              type="text"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event); onFilterChange()"
+              [placeholder]="'Search by name, ID or role...' | attTr"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mandatory Audit Reason -->
+      <div class="audit-reason-box" [class.has-error]="reasonError()">
+        <div class="audit-label-row">
+          <label for="proxy-reason">
+            <mat-icon>policy</mat-icon>
+            <span>{{ 'Audit Reason (Mandatory)' | attTr }} *</span>
+          </label>
+          <div class="preset-chips">
+            @for (preset of auditPresets; track preset) {
+              <button type="button" class="preset-chip" (click)="applyPresetReason(preset)">
+                {{ preset | attTr }}
+              </button>
+            }
+          </div>
+        </div>
+        <input
+          id="proxy-reason"
+          type="text"
+          [ngModel]="auditReason()"
+          (ngModelChange)="auditReason.set($event); reasonError.set(false)"
+          [placeholder]="'Enter reason for proxy marking (e.g. Biometric issue, Field visit)...' | attTr"
+        />
+      </div>
+    </div>
+
+    <!-- Bulk Action Bar -->
+    @if (selectedCount() > 0) {
+      <div class="bulk-action-bar">
+        <span class="bulk-count">
+          {{ '{count} selected' | attTr: { count: selectedCount() } }}
+        </span>
+        <button type="button" class="bulk-present-btn" (click)="markSelectedPresent()">
+          <mat-icon>done_all</mat-icon>
+          <span>{{ 'Mark Selected Present' | attTr }}</span>
+        </button>
+      </div>
+    }
+
+    <!-- Staff Proxy Table -->
+    <div class="proxy-table-card">
+      <div class="table-responsive">
+        <table class="proxy-table">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input
+                  type="checkbox"
+                  [checked]="allVisibleSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>{{ 'Staff' | attTr }}</th>
+              <th>{{ 'Department' | attTr }}</th>
+              <th>{{ 'Status' | attTr }}</th>
+              <th>{{ 'Source' | attTr }}</th>
+              <th>{{ 'Actions' | attTr }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (staff of paginatedStaff(); track staff.id) {
+              @let rec = getRecord(staff.id);
+              <tr>
+                <td class="col-check">
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(staff.id)"
+                    (change)="toggleSelect(staff.id)"
+                  />
+                </td>
+                <td>
+                  <div class="staff-cell">
+                    <div class="staff-avatar">{{ staff.initials }}</div>
+                    <div>
+                      <div class="staff-name">{{ staff.name }}</div>
+                      <div class="staff-sub">{{ staff.id }} • {{ staff.role }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="dept-name">{{ staff.department }}</div>
+                  <div class="centre-sub">{{ staff.centre }}</div>
+                </td>
+                <td>
+                  @if (rec) {
+                    <span class="status-pill" [class]="getStatusPillClass(rec.status)">
+                      {{ rec.status | attTr }}
+                    </span>
+                  } @else {
+                    <span class="status-pill pill-grey">{{ 'Unmarked' | attTr }}</span>
+                  }
+                </td>
+                <td>
+                  @if (rec && rec.source === 'PROXY' && rec.markedBy) {
+                    <span class="audit-badge">
+                      <mat-icon>verified_user</mat-icon>
+                      <span>{{ 'Marked by {name}' | attTr: { name: rec.markedBy } }}</span>
+                    </span>
+                  } @else if (rec) {
+                    <span class="self-tag">{{ rec.source }}</span>
+                  } @else {
+                    <span class="muted-dash">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="quick-status-pills">
+                    @for (st of quickStatuses; track st) {
+                      <button
+                        type="button"
+                        class="quick-st-btn"
+                        [class.active]="rec?.status === st"
+                        (click)="markSingle(staff, st)"
+                      >
+                        {{ st | attTr }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-row">{{ 'No matching records' | attTr }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <mat-paginator
+        class="att-paginator"
+        [length]="filteredStaff().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      ></mat-paginator>
+    </div>
+  </section>
+}

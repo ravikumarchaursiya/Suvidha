@@ -1,0 +1,168 @@
+<div class="self-punch-grid">
+  <!-- Main Interactive Punch Card -->
+  <section class="punch-hero-card">
+    <div class="punch-card-header">
+      <div class="shift-badge">
+        <mat-icon class="shift-icon">schedule</mat-icon>
+        <span>{{ 'Morning Shift • 09:00 – 18:00' | attTr }}</span>
+      </div>
+      @if (todayRecord(); as rec) {
+        <span class="status-pill" [class]="getStatusClass(rec.status)">
+          {{ rec.status | attTr }}
+        </span>
+      } @else {
+        <span class="status-pill pill-grey">{{ 'Unmarked' | attTr }}</span>
+      }
+    </div>
+
+    <div class="punch-center-stage">
+      <div class="timer-label">{{ 'Live Shift Timer' | attTr }}</div>
+      <div class="digital-timer" [class.timer-active]="punchState() === 'CLOCKED_IN'">
+        {{ liveTimerDisplay() }}
+      </div>
+
+      <button
+        type="button"
+        class="punch-circle-btn"
+        [class.state-in]="punchState() === 'NOT_STARTED'"
+        [class.state-out]="punchState() === 'CLOCKED_IN'"
+        [class.state-done]="punchState() === 'CLOCKED_OUT'"
+        [disabled]="punchState() === 'CLOCKED_OUT' || isPunching()"
+        (click)="handlePunchAction()"
+      >
+        <span class="pulse-ring"></span>
+        <mat-icon class="punch-btn-icon">
+          @if (punchState() === 'NOT_STARTED') {
+            fingerprint
+          } @else if (punchState() === 'CLOCKED_IN') {
+            logout
+          } @else {
+            verified
+          }
+        </mat-icon>
+        <span class="punch-btn-text">
+          @if (punchState() === 'NOT_STARTED') {
+            {{ 'Clock In' | attTr }}
+          } @else if (punchState() === 'CLOCKED_IN') {
+            {{ 'Clock Out' | attTr }}
+          } @else {
+            {{ 'Shift Completed' | attTr }}
+          }
+        </span>
+      </button>
+
+      <div class="timestamp-row">
+        <div class="ts-box">
+          <span class="ts-label">{{ 'Check-In Time' | attTr }}</span>
+          <span class="ts-value">{{ todayRecord()?.checkIn || '--:--' }}</span>
+        </div>
+        <div class="ts-divider"></div>
+        <div class="ts-box">
+          <span class="ts-label">{{ 'Check-Out Time' | attTr }}</span>
+          <span class="ts-value">{{ todayRecord()?.checkOut || '--:--' }}</span>
+        </div>
+      </div>
+
+      <div class="shift-progress-wrap">
+        <div class="shift-progress-header">
+          <span>{{ 'Shift Progress' | attTr }}</span>
+          <span>{{ shiftProgressPercent() }}%</span>
+        </div>
+        <div class="shift-progress-track">
+          <div class="shift-progress-fill" [style.width.%]="shiftProgressPercent()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="punch-controls">
+      <div class="control-group">
+        <label class="control-label">{{ 'Work Mode' | attTr }}</label>
+        <div class="mode-pills">
+          @for (mode of workModes; track mode) {
+            <button
+              type="button"
+              class="mode-pill"
+              [class.active]="(todayRecord()?.workMode || selectedMode()) === mode"
+              [disabled]="punchState() !== 'NOT_STARTED'"
+              (click)="selectMode(mode)"
+            >
+              <mat-icon class="mode-icon">
+                @if (mode === 'Office') {
+                  apartment
+                } @else if (mode === 'WFH') {
+                  home_work
+                } @else {
+                  directions_run
+                }
+              </mat-icon>
+              <span>{{ mode | attTr }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label" for="punch-remarks">{{ 'Optional Remarks' | attTr }}</label>
+        <input
+          id="punch-remarks"
+          type="text"
+          class="remarks-input"
+          [ngModel]="remarksInput()"
+          (ngModelChange)="remarksInput.set($event)"
+          [disabled]="punchState() === 'CLOCKED_OUT'"
+          [placeholder]="'Add a note for today (e.g. site visit, client call)...' | attTr"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity Timeline -->
+  <section class="recent-activity-card">
+    <div class="section-header">
+      <div class="section-title-group">
+        <mat-icon class="section-icon">history</mat-icon>
+        <h3>{{ 'Recent Activity' | attTr }}</h3>
+      </div>
+      <span class="count-chip">{{ recentSelfRecords().length }}</span>
+    </div>
+
+    <div class="activity-list">
+      @for (item of recentSelfRecords(); track item.id) {
+        <div class="activity-item">
+          <div class="activity-date-col">
+            <span class="activity-date">{{ item.date }}</span>
+            <span class="activity-mode">{{ item.workMode | attTr }}</span>
+          </div>
+
+          <div class="activity-times-col">
+            <span class="time-range">
+              {{ item.checkIn || '--:--' }} → {{ item.checkOut || '--:--' }}
+            </span>
+            @if (item.source === 'PROXY' && item.markedBy) {
+              <span class="audit-mini-badge">
+                <mat-icon>admin_panel_settings</mat-icon>
+                {{ 'Marked by {name}' | attTr: { name: item.markedBy } }}
+              </span>
+            } @else if (item.remarks) {
+              <span class="activity-remark">{{ item.remarks }}</span>
+            }
+          </div>
+
+          <div class="activity-status-col">
+            <span class="status-pill" [class]="getStatusClass(item.status)">
+              {{ item.status | attTr }}
+            </span>
+            @if (item.totalMinutes > 0) {
+              <span class="duration-text">{{ attendanceService.formatDuration(item.totalMinutes) }}</span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-state-mini">
+          <mat-icon>event_available</mat-icon>
+          <p>{{ 'No matching records' | attTr }}</p>
+        </div>
+      }
+    </div>
+  </section>
+</div>

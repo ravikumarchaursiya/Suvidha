@@ -44,8 +44,8 @@ export const routes: Routes = [
         path: 'attendance',
         canActivate: [roleGuard],
         data: { roles: ['Super Admin', 'Centre Manager', 'Field Supervisor', 'Viewer'] },
-        loadComponent: () =>
-          import('./features/attendance/attendance.component').then((m) => m.AttendanceComponent),
+        loadChildren: () =>
+          import('./modules/attendance/attendance.routes').then((m) => m.ATTENDANCE_ROUTES),
       },
       {
         path: 'reports',

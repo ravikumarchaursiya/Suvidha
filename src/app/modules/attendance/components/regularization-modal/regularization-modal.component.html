@@ -1,0 +1,86 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon-badge">
+            <mat-icon>edit_calendar</mat-icon>
+          </div>
+          <div>
+            <h3>{{ 'Submit Regularization Request' | attTr }}</h3>
+          </div>
+        </div>
+        <button type="button" class="close-btn" (click)="close()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        @if (errorMsg()) {
+          <div class="error-banner">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ errorMsg() }}</span>
+          </div>
+        }
+
+        <div class="form-field">
+          <label for="reg-date">{{ 'Attendance Date' | attTr }}</label>
+          <input
+            id="reg-date"
+            type="date"
+            [ngModel]="date()"
+            (ngModelChange)="date.set($event)"
+          />
+        </div>
+
+        <div class="time-pair">
+          <div class="form-field">
+            <label for="reg-in">{{ 'Requested Check-In' | attTr }}</label>
+            <input
+              id="reg-in"
+              type="time"
+              [ngModel]="requestedCheckIn()"
+              (ngModelChange)="requestedCheckIn.set($event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="reg-out">{{ 'Requested Check-Out' | attTr }}</label>
+            <input
+              id="reg-out"
+              type="time"
+              [ngModel]="requestedCheckOut()"
+              (ngModelChange)="requestedCheckOut.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="reg-reason">{{ 'Reason for Regularization' | attTr }}</label>
+          <textarea
+            id="reg-reason"
+            rows="3"
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+            [placeholder]="'Explain missed punch or correction details...' | attTr"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="close()">
+          {{ 'Cancel' | attTr }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="isSubmitting()"
+          (click)="onSubmit()"
+        >
+          <mat-icon>send</mat-icon>
+          <span>{{ 'Submit Request' | attTr }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

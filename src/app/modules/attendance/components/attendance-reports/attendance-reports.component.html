@@ -1,0 +1,135 @@
+<section class="reports-container">
+  <div class="reports-filter-card">
+    <div class="reports-header">
+      <div>
+        <h3>{{ 'Attendance Reports & Export' | attTr }}</h3>
+        <p class="report-summary-line">
+          {{ filteredRecords().length }} {{ 'Marked records' | attTr }} • {{ totalFilteredHours() }} • {{ 'Avg. Daily Hours' | attTr }}: {{ avgDailyHours() }}
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-reset" (click)="resetFilters()">
+          <mat-icon>restart_alt</mat-icon>
+          <span>{{ 'Reset Filters' | attTr }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn-export"
+          [disabled]="filteredRecords().length === 0"
+          (click)="exportCsv()"
+        >
+          <mat-icon>download</mat-icon>
+          <span>{{ 'Export to CSV' | attTr }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="filters-row">
+      <div class="field-group">
+        <label for="rep-from">{{ 'From Date' | attTr }}</label>
+        <input id="rep-from" type="date" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event); onFilterChange()" />
+      </div>
+
+      <div class="field-group">
+        <label for="rep-to">{{ 'To Date' | attTr }}</label>
+        <input id="rep-to" type="date" [ngModel]="toDate()" (ngModelChange)="toDate.set($event); onFilterChange()" />
+      </div>
+
+      <div class="field-group">
+        <label for="rep-dept">{{ 'Department' | attTr }}</label>
+        <select id="rep-dept" [ngModel]="department()" (ngModelChange)="department.set($event); onFilterChange()">
+          <option value="ALL">{{ 'All Departments' | attTr }}</option>
+          @for (dept of attendanceService.departments(); track dept) {
+            <option [value]="dept">{{ dept }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="rep-status">{{ 'Status' | attTr }}</label>
+        <select id="rep-status" [ngModel]="status()" (ngModelChange)="status.set($event); onFilterChange()">
+          <option value="ALL">{{ 'All Statuses' | attTr }}</option>
+          @for (st of statusOptions; track st) {
+            <option [value]="st">{{ st | attTr }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="rep-search">{{ 'Search Staff' | attTr }}</label>
+        <input
+          id="rep-search"
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event); onFilterChange()"
+          [placeholder]="'Search by name, ID or role...' | attTr"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="reports-table-card">
+    <div class="table-responsive">
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>{{ 'Date' | attTr }}</th>
+            <th>{{ 'Staff' | attTr }}</th>
+            <th>{{ 'Department' | attTr }}</th>
+            <th>{{ 'Status' | attTr }}</th>
+            <th>{{ 'Check In' | attTr }}</th>
+            <th>{{ 'Check Out' | attTr }}</th>
+            <th>{{ 'Hours' | attTr }}</th>
+            <th>{{ 'Mode' | attTr }}</th>
+            <th>{{ 'Source' | attTr }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rec of paginatedRecords(); track rec.id) {
+            <tr>
+              <td class="mono">{{ rec.date }}</td>
+              <td>
+                <div class="staff-mini">
+                  <span class="name">{{ rec.userName }}</span>
+                  <span class="id">{{ rec.userId }}</span>
+                </div>
+              </td>
+              <td>{{ rec.department }}</td>
+              <td>
+                <span class="status-pill" [class]="getStatusPillClass(rec.status)">
+                  {{ rec.status | attTr }}
+                </span>
+              </td>
+              <td class="mono">{{ rec.checkIn || '--:--' }}</td>
+              <td class="mono">{{ rec.checkOut || '--:--' }}</td>
+              <td class="mono">{{ attendanceService.formatDuration(rec.totalMinutes) }}</td>
+              <td>{{ rec.workMode | attTr }}</td>
+              <td>
+                @if (rec.source === 'PROXY' && rec.markedBy) {
+                  <span class="audit-chip">{{ 'Marked by {name}' | attTr: { name: rec.markedBy } }}</span>
+                } @else {
+                  <span class="self-chip">{{ rec.source }}</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="empty-cell">{{ 'No records match the selected filters.' | attTr }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <mat-paginator
+      class="att-paginator"
+      [length]="filteredRecords().length"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      showFirstLastButtons
+      (page)="onPageChange($event)"
+    ></mat-paginator>
+  </div>
+</section>

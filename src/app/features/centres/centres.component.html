@@ -1,83 +1,676 @@
-<header class="page-header">
-  <div>
-    <span class="label">{{ 'Centre network' | tr }}</span>
-    <h1>{{ 'Manage Centres' | tr }}</h1>
-    <p>
-      {{ filteredCentres().length }} {{ 'of' | tr }} {{ centres().length }} {{ 'centres' | tr }}
-    </p>
-  </div>
-  <a mat-flat-button routerLink="/centres/add"><mat-icon>add</mat-icon>{{ 'Add Centre' | tr }}</a>
-</header>
-<details class="filter-panel">
-  <summary>
-    <span>{{ 'Filters' | tr }}</span>
-    @if (filters().search || filters().status !== 'ALL' || filters().region !== 'ALL') {
-      <small>{{ 'Filters applied' | tr }}</small>
+<div class="centres-page">
+  @if (toastMsg(); as msg) {
+    <div class="toast-pill">
+      <mat-icon>check_circle</mat-icon>
+      <span>{{ msg }}</span>
+    </div>
+  }
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'CENTRE NETWORK' | ctrTr }}</span>
+      <h1>{{ 'Manage Centres' | ctrTr }}</h1>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-outline" (click)="exportSelectedOrAll()">
+        <mat-icon>download</mat-icon>
+        <span>{{ 'Export CSV' | ctrTr }}</span>
+      </button>
+      <button type="button" class="btn-primary" (click)="openAddModal()">
+        <mat-icon>add</mat-icon>
+        <span>{{ 'Add Centre' | ctrTr }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Error Banner with Retry -->
+  @if (store.loadError(); as err) {
+    <div class="error-banner">
+      <div class="error-left">
+        <mat-icon>cloud_off</mat-icon>
+        <span>{{ err | ctrTr }}</span>
+      </div>
+      <button type="button" class="retry-btn" (click)="retryLoad()">
+        <mat-icon>refresh</mat-icon>
+        <span>{{ 'Retry' | ctrTr }}</span>
+      </button>
+    </div>
+  }
+
+  <!-- Summary KPI Strip -->
+  @if (store.isLoading()) {
+    <section class="kpi-strip">
+      @for (n of [1, 2, 3, 4, 5]; track n) {
+        <div class="kpi-skeleton"></div>
+      }
+    </section>
+  } @else {
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-icon blue"><mat-icon>hub</mat-icon></div>
+        <div>
+          <span class="kpi-label">{{ 'Total Centres' | ctrTr }}</span>
+          <strong class="kpi-val">{{ kpis().totalCentres }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon green"><mat-icon>check_circle</mat-icon></div>
+        <div>
+          <span class="kpi-label">{{ 'Active' | ctrTr }}</span>
+          <strong class="kpi-val">{{ kpis().activeCount }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon amber"><mat-icon>build_circle</mat-icon></div>
+        <div>
+          <span class="kpi-label">{{ 'Maintenance / Offline' | ctrTr }}</span>
+          <strong class="kpi-val">{{ kpis().offlineCount }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon slate"><mat-icon>groups</mat-icon></div>
+        <div>
+          <span class="kpi-label">{{ 'Total Capacity' | ctrTr }}</span>
+          <strong class="kpi-val">{{ kpis().totalCapacity }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card" [class]="getThresholdClass(kpis().overallOccupancy)">
+        <div class="kpi-icon occ-icon"><mat-icon>speed</mat-icon></div>
+        <div>
+          <span class="kpi-label">{{ 'Overall Occupancy' | ctrTr }}</span>
+          <strong class="kpi-val">{{ kpis().overallOccupancy }}%</strong>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Smart Filters & View Switcher -->
+  <section class="filter-surface">
+    <div class="filter-top-bar">
+      <button
+        type="button"
+        class="filter-toggle-btn"
+        (click)="filtersExpanded.set(!filtersExpanded())"
+      >
+        <mat-icon>tune</mat-icon>
+        <span>{{ 'Filters' | ctrTr }}</span>
+        @if (activeFilterChips().length > 0) {
+          <span class="chip-count">{{ activeFilterChips().length }}</span>
+        }
+        <mat-icon class="chev">{{ filtersExpanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
+
+      <div class="view-switcher">
+        <button
+          type="button"
+          class="view-btn"
+          [class.active]="viewMode() === 'table'"
+          (click)="viewMode.set('table')"
+          [matTooltip]="'Table View' | ctrTr"
+        >
+          <mat-icon>table_rows</mat-icon>
+          <span>{{ 'Table View' | ctrTr }}</span>
+        </button>
+        <button
+          type="button"
+          class="view-btn"
+          [class.active]="viewMode() === 'grid'"
+          (click)="viewMode.set('grid')"
+          [matTooltip]="'Card View' | ctrTr"
+        >
+          <mat-icon>grid_view</mat-icon>
+          <span>{{ 'Card View' | ctrTr }}</span>
+        </button>
+      </div>
+    </div>
+
+    @if (filtersExpanded()) {
+      <div class="filters-grid">
+        <div class="field-box search-box">
+          <label for="ctr-search">{{ 'Search' | ctrTr }}</label>
+          <div class="input-with-icon">
+            <mat-icon>search</mat-icon>
+            <input
+              id="ctr-search"
+              type="text"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event); onFilterChange()"
+              [placeholder]="'Search by ID, name or manager...' | ctrTr"
+            />
+          </div>
+        </div>
+
+        <div class="field-box">
+          <label for="ctr-region">{{ 'Region' | ctrTr }}</label>
+          <select
+            id="ctr-region"
+            [ngModel]="regionFilter()"
+            (ngModelChange)="regionFilter.set($event); onFilterChange()"
+          >
+            <option value="ALL">{{ 'All' | ctrTr }}</option>
+            @for (r of regions; track r) {
+              <option [value]="r">{{ r | ctrTr }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-box">
+          <label for="ctr-status">{{ 'Status' | ctrTr }}</label>
+          <select
+            id="ctr-status"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event); onFilterChange()"
+          >
+            <option value="ALL">{{ 'All' | ctrTr }}</option>
+            @for (st of statuses; track st) {
+              <option [value]="st">{{ st | ctrTr }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-box">
+          <label for="ctr-occ">{{ 'Occupancy Band' | ctrTr }}</label>
+          <select
+            id="ctr-occ"
+            [ngModel]="occupancyFilter()"
+            (ngModelChange)="occupancyFilter.set($event); onFilterChange()"
+          >
+            <option value="ALL">{{ 'All' | ctrTr }}</option>
+            <option value="OPTIMAL">{{ 'Optimal (<80%)' | ctrTr }}</option>
+            <option value="HIGH">{{ 'High (80–95%)' | ctrTr }}</option>
+            <option value="CRITICAL">{{ 'Critical (>95%)' | ctrTr }}</option>
+          </select>
+        </div>
+
+        <div class="reset-cell">
+          <button type="button" class="reset-btn" (click)="resetAllFilters()">
+            <mat-icon>restart_alt</mat-icon>
+            <span>{{ 'Reset' | ctrTr }}</span>
+          </button>
+        </div>
+      </div>
     }
-  </summary>
-  <app-smooth-filter-bar
-    [searchPlaceholder]="'Search centres or managers...' | tr"
-    [statusOptions]="['Active', 'Maintenance', 'Planned']"
-    [regionOptions]="['West', 'North', 'South', 'East']"
-    (filterChange)="filters.set($event)"
-  ></app-smooth-filter-bar>
-</details>
-<mat-card appearance="outlined" class="table-card">
-  <table mat-table [dataSource]="filteredCentres()">
-    <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef>ID</th>
-      <td mat-cell *matCellDef="let c" class="mono">{{ c.id }}</td>
-    </ng-container>
 
-    <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>{{ 'Centre Name' | tr }}</th>
-      <td mat-cell *matCellDef="let c">
-        <button class="centre-link" aria-haspopup="dialog" (click)="selected.set(c); detail.showModal()">{{c.name}}</button>
-      </td>
-    </ng-container>
+    @if (activeFilterChips().length > 0) {
+      <div class="active-chips-row">
+        @for (chip of activeFilterChips(); track chip.key) {
+          <button type="button" class="active-chip" (click)="clearChip(chip.key)">
+            <span>{{ chip.label }}</span>
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+        <button type="button" class="clear-all-link" (click)="resetAllFilters()">
+          {{ 'Clear filters' | ctrTr }}
+        </button>
+      </div>
+    }
+  </section>
 
-    <ng-container matColumnDef="region">
-      <th mat-header-cell *matHeaderCellDef>{{ 'Region' | tr }}</th>
-      <td mat-cell *matCellDef="let c">{{ c.region | tr }}</td>
-    </ng-container>
+  <!-- Bulk Action Bar -->
+  @if (selectedIds().size > 0) {
+    <div class="bulk-bar">
+      <span class="bulk-count">{{ '{count} selected' | ctrTr: { count: selectedIds().size } }}</span>
+      <div class="bulk-actions">
+        <button type="button" class="bulk-btn" (click)="bulkSetStatus('Active')">
+          {{ 'Set Active' | ctrTr }}
+        </button>
+        <button type="button" class="bulk-btn" (click)="bulkSetStatus('Maintenance')">
+          {{ 'Set Maintenance' | ctrTr }}
+        </button>
+        <button type="button" class="bulk-btn" (click)="bulkSetStatus('Inactive')">
+          {{ 'Set Inactive' | ctrTr }}
+        </button>
+        <button type="button" class="bulk-btn accent" (click)="exportSelectedOrAll()">
+          <mat-icon>download</mat-icon>
+          <span>{{ 'Export CSV' | ctrTr }}</span>
+        </button>
+      </div>
+    </div>
+  }
 
-    <ng-container matColumnDef="manager">
-      <th mat-header-cell *matHeaderCellDef>{{ 'Manager' | tr }}</th>
-      <td mat-cell *matCellDef="let c">{{ c.manager }}</td>
-    </ng-container>
+  <!-- Content Area -->
+  @if (store.isLoading()) {
+    <div class="table-card">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="row-skeleton"></div>
+      }
+    </div>
+  } @else if (filteredCentres().length === 0) {
+    <div class="empty-card">
+      <mat-icon>location_off</mat-icon>
+      <h3>{{ 'No centres match your filters.' | ctrTr }}</h3>
+      <button type="button" class="btn-primary" (click)="resetAllFilters()">
+        {{ 'Clear filters' | ctrTr }}
+      </button>
+    </div>
+  } @else if (viewMode() === 'table') {
+    <!-- Upgraded Data Table -->
+    <div class="table-card">
+      <div class="table-scroll">
+        <table class="centres-table">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input
+                  type="checkbox"
+                  [checked]="allVisibleSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th class="sortable" (click)="toggleSort('id')">
+                <span>{{ 'Centre ID' | ctrTr }}</span>
+                @if (sortField() === 'id') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th class="sortable" (click)="toggleSort('name')">
+                <span>{{ 'Centre Name' | ctrTr }}</span>
+                @if (sortField() === 'name') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th class="sortable" (click)="toggleSort('region')">
+                <span>{{ 'Region' | ctrTr }}</span>
+                @if (sortField() === 'region') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th class="sortable" (click)="toggleSort('manager')">
+                <span>{{ 'Manager' | ctrTr }}</span>
+                @if (sortField() === 'manager') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th class="sortable" (click)="toggleSort('occupancy')">
+                <span>{{ 'Occupancy' | ctrTr }}</span>
+                @if (sortField() === 'occupancy') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th class="sortable" (click)="toggleSort('status')">
+                <span>{{ 'Status' | ctrTr }}</span>
+                @if (sortField() === 'status') {
+                  <mat-icon class="sort-icon">{{ sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                }
+              </th>
+              <th>{{ 'Actions' | ctrTr }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (centre of paginatedCentres(); track centre.id) {
+              @let pct = getOccupancyPercent(centre);
+              <tr class="centre-row" (click)="openDrawer(centre)">
+                <td class="col-check" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedIds().has(centre.id)"
+                    (change)="toggleSelect(centre.id, $event)"
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="copy-id-btn"
+                    (click)="copyId(centre.id, $event)"
+                    [matTooltip]="'Centre ID' | ctrTr"
+                  >
+                    <span>{{ centre.id }}</span>
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                </td>
+                <td>
+                  <div class="centre-name-cell">
+                    <span class="name-link">{{ centre.name }}</span>
+                    @if (centre.cityState) {
+                      <span class="city-sub">{{ centre.cityState }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="region-tag">{{ centre.region | ctrTr }}</span>
+                </td>
+                <td>
+                  <div
+                    class="manager-cell"
+                    [matTooltip]="(centre.managerPhone || '') + (centre.managerEmail ? ' • ' + centre.managerEmail : '')"
+                  >
+                    <span class="mgr-avatar">{{ getManagerInitials(centre.manager) }}</span>
+                    <span class="mgr-name">{{ centre.manager }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="occ-cell" [class]="getThresholdClass(pct)">
+                    <div class="occ-top">
+                      <span class="occ-nums">{{ centre.enrolled }} / {{ centre.capacity }}</span>
+                      <span class="occ-pct">{{ pct }}%</span>
+                    </div>
+                    <div class="occ-track">
+                      <div class="occ-fill" [style.width.%]="pct > 100 ? 100 : pct"></div>
+                    </div>
+                    @if (pct >= 90) {
+                      <span class="occ-warn">
+                        <mat-icon>warning_amber</mat-icon>
+                        {{ (pct > 95 ? 'Overloaded' : 'Near Capacity') | ctrTr }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill" [class]="getStatusPillClass(centre.status)">
+                    {{ centre.status | ctrTr }}
+                  </span>
+                </td>
+                <td (click)="$event.stopPropagation()">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="icon-action-btn"
+                      [matTooltip]="'View' | ctrTr"
+                      (click)="openDrawer(centre)"
+                    >
+                      <mat-icon>visibility</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-action-btn"
+                      [matTooltip]="'Edit' | ctrTr"
+                      (click)="openEditModal(centre, $event)"
+                    >
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-action-btn"
+                      [matTooltip]="'Toggle Status' | ctrTr"
+                      (click)="onToggleStatus(centre, $event)"
+                    >
+                      <mat-icon>published_with_changes</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-action-btn"
+                      [matTooltip]="'Assign Manager' | ctrTr"
+                      (click)="openAssignManager(centre, $event)"
+                    >
+                      <mat-icon>person_add_alt</mat-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
-    <ng-container matColumnDef="occupancy">
-      <th mat-header-cell *matHeaderCellDef>{{ 'Occupancy' | tr }}</th>
-      <td mat-cell *matCellDef="let c">
-        {{ c.enrolled }} / {{ c.capacity
-        }}<progress [value]="c.enrolled" [max]="c.capacity"></progress>
-      </td>
-    </ng-container>
+      <mat-paginator
+        class="centres-paginator"
+        [length]="filteredCentres().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      ></mat-paginator>
+    </div>
+  } @else {
+    <!-- Card Grid View -->
+    <div class="cards-grid">
+      @for (centre of paginatedCentres(); track centre.id) {
+        @let pct = getOccupancyPercent(centre);
+        <article class="centre-grid-card" (click)="openDrawer(centre)">
+          <div class="card-top">
+            <span class="copy-id-btn" (click)="copyId(centre.id, $event)">{{ centre.id }}</span>
+            <span class="status-pill" [class]="getStatusPillClass(centre.status)">
+              {{ centre.status | ctrTr }}
+            </span>
+          </div>
 
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>{{ 'Status' | tr }}</th>
-      <td mat-cell *matCellDef="let c">
-        <span class="badge" [class]="c.status.toLowerCase()">{{ c.status | tr }}</span>
-      </td>
-    </ng-container>
+          <h3 class="card-title">{{ centre.name }}</h3>
+          <p class="card-sub">{{ centre.region | ctrTr }} • {{ centre.cityState || '-' }}</p>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-    <tr *matNoDataRow>
-      <td colspan="6" class="empty">{{ 'No centres match these filters.' | tr }}</td>
-    </tr>
-  </table>
-</mat-card>
+          <div class="card-mgr">
+            <span class="mgr-avatar">{{ getManagerInitials(centre.manager) }}</span>
+            <span>{{ centre.manager }}</span>
+          </div>
 
-<dialog #detail class="drawer" aria-labelledby="centre-title">
-@if(selected();as centre){
-  <span class="label">{{'Centre network' | tr}}</span><h2 id="centre-title">{{centre.name}}</h2>
-  <p>{{centre.region | tr}} · {{centre.status | tr}} · {{centre.id}}</p>
-  <h3>{{'Assigned staff' | tr}} ({{staff().length}})</h3>
-  @for(person of staff();track person.id){<p><strong>{{person.name}}</strong><small>{{person.role | tr}} · {{person.status | tr}}</small></p>}
-  @empty{<p>{{'No staff assigned yet.' | tr}}</p>}
-  <div class="controls"><a class="primary" routerLink="/users/add" [queryParams]="{centre:centre.id}">{{'Add User' | tr}}</a>
-  @if(auth.userRole()==='Super Admin'){<a routerLink="/attendance" [queryParams]="{centre:centre.id}">{{'Team register' | tr}}</a>}
-  <button (click)="detail.close()">{{'Close' | tr}}</button></div>
-}
-</dialog>
+          <div class="occ-cell" [class]="getThresholdClass(pct)">
+            <div class="occ-top">
+              <span>{{ centre.enrolled }} / {{ centre.capacity }}</span>
+              <span class="occ-pct">{{ pct }}%</span>
+            </div>
+            <div class="occ-track">
+              <div class="occ-fill" [style.width.%]="pct > 100 ? 100 : pct"></div>
+            </div>
+          </div>
+
+          <div class="card-footer-actions" (click)="$event.stopPropagation()">
+            <button type="button" class="mini-btn" (click)="openEditModal(centre, $event)">
+              <mat-icon>edit</mat-icon>
+              <span>{{ 'Edit' | ctrTr }}</span>
+            </button>
+            <button type="button" class="mini-btn" (click)="onToggleStatus(centre, $event)">
+              <mat-icon>published_with_changes</mat-icon>
+              <span>{{ 'Toggle Status' | ctrTr }}</span>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="grid-paginator-wrap">
+      <mat-paginator
+        class="centres-paginator"
+        [length]="filteredCentres().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      ></mat-paginator>
+    </div>
+  }
+
+  <!-- Slide-Over Detail Drawer -->
+  @if (drawerCentre(); as c) {
+    <div class="drawer-backdrop" (click)="closeDrawer()">
+      <aside class="detail-drawer" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <div>
+            <span class="drawer-eyebrow">{{ c.id }} • {{ c.region | ctrTr }}</span>
+            <h2>{{ c.name }}</h2>
+          </div>
+          <button type="button" class="close-icon-btn" (click)="closeDrawer()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="drawer-status-line">
+            <span class="status-pill" [class]="getStatusPillClass(c.status)">
+              {{ c.status | ctrTr }}
+            </span>
+            <button type="button" class="btn-primary sm" (click)="openEditModal(c)">
+              <mat-icon>edit</mat-icon>
+              <span>{{ 'Edit Centre' | ctrTr }}</span>
+            </button>
+          </div>
+
+          <div class="drawer-info-grid">
+            <div class="info-tile">
+              <span class="tile-label">{{ 'Manager' | ctrTr }}</span>
+              <strong>{{ c.manager }}</strong>
+              @if (c.managerPhone) {
+                <small>{{ c.managerPhone }}</small>
+              }
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">{{ 'Assigned Staff' | ctrTr }}</span>
+              <strong>{{ drawerStaffCount() }}</strong>
+            </div>
+            <div class="info-tile full">
+              <span class="tile-label">{{ 'Address & Coordinates' | ctrTr }}</span>
+              <strong>{{ c.address || c.cityState || '-' }}</strong>
+              @if (c.coordinates) {
+                <small>{{ c.coordinates }}</small>
+              }
+            </div>
+            <div class="info-tile full">
+              <span class="tile-label">{{ 'Operating Hours' | ctrTr }}</span>
+              <strong>{{ c.operatingHours || '06:00 – 22:00' }}</strong>
+            </div>
+          </div>
+
+          <div class="drawer-alerts">
+            <h4>{{ 'Recent Alerts & Maintenance' | ctrTr }}</h4>
+            @for (alt of c.recentAlerts || []; track alt.id) {
+              <div class="alert-item" [class]="'sev-' + alt.severity">
+                <span class="alert-date">{{ alt.date }}</span>
+                <p>{{ alt.message }}</p>
+              </div>
+            } @empty {
+              <p class="no-alerts">{{ c.remarks || '-' }}</p>
+            }
+          </div>
+        </div>
+      </aside>
+    </div>
+  }
+
+  <!-- Add / Edit Centre Modal -->
+  @if (modalOpen()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>{{ (editingCentre() ? 'Edit Centre' : 'Add New Centre') | ctrTr }}</h3>
+          <button type="button" class="close-icon-btn" (click)="closeModal()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <form [formGroup]="centreForm" (ngSubmit)="saveCentreForm()" class="modal-form">
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="f-id">{{ 'Centre ID' | ctrTr }} *</label>
+              <input id="f-id" type="text" formControlName="id" />
+            </div>
+            <div class="form-field">
+              <label for="f-region">{{ 'Region' | ctrTr }} *</label>
+              <select id="f-region" formControlName="region">
+                @for (r of regions; track r) {
+                  <option [value]="r">{{ r | ctrTr }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="f-name">{{ 'Centre Name' | ctrTr }} *</label>
+            <input id="f-name" type="text" formControlName="name" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="f-city">{{ 'City / State' | ctrTr }} *</label>
+              <input id="f-city" type="text" formControlName="cityState" />
+            </div>
+            <div class="form-field">
+              <label for="f-mgr">{{ 'Manager' | ctrTr }} *</label>
+              <input id="f-mgr" type="text" formControlName="manager" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="f-cap">{{ 'Max Capacity' | ctrTr }} *</label>
+              <input id="f-cap" type="number" formControlName="capacity" min="1" />
+            </div>
+            <div class="form-field">
+              <label for="f-status">{{ 'Status' | ctrTr }} *</label>
+              <select id="f-status" formControlName="status">
+                @for (st of statuses; track st) {
+                  <option [value]="st">{{ st | ctrTr }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          @if (capacityConfirmNeeded() && editingCentre(); as ec) {
+            <div class="capacity-guard-box">
+              <mat-icon>warning</mat-icon>
+              <div>
+                <p>
+                  {{
+                    'Capacity cannot be reduced below current active occupancy ({enrolled}) without confirmation.'
+                      | ctrTr: { enrolled: ec.enrolled }
+                  }}
+                </p>
+                <label class="confirm-check">
+                  <input
+                    type="checkbox"
+                    [ngModel]="capacityConfirmed()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="capacityConfirmed.set($event)"
+                  />
+                  <span>{{ 'Confirm Capacity Reduction' | ctrTr }}</span>
+                </label>
+              </div>
+            </div>
+          }
+
+          <div class="form-field">
+            <label for="f-rem">{{ 'Remarks' | ctrTr }}</label>
+            <textarea id="f-rem" rows="2" formControlName="remarks"></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="closeModal()">
+              {{ 'Cancel' | ctrTr }}
+            </button>
+            <button type="submit" class="btn-primary">
+              {{ 'Save' | ctrTr }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Quick Assign Manager Modal -->
+  @if (assignModalCentre(); as amc) {
+    <div class="modal-backdrop" (click)="assignModalCentre.set(null)">
+      <div class="modal-card compact" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>{{ 'Assign Manager' | ctrTr }} — {{ amc.id }}</h3>
+          <button type="button" class="close-icon-btn" (click)="assignModalCentre.set(null)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <div class="modal-form">
+          <div class="form-field">
+            <label for="assign-mgr">{{ 'Manager' | ctrTr }}</label>
+            <input
+              id="assign-mgr"
+              type="text"
+              [ngModel]="assignManagerInput()"
+              (ngModelChange)="assignManagerInput.set($event)"
+            />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="assignModalCentre.set(null)">
+              {{ 'Cancel' | ctrTr }}
+            </button>
+            <button type="button" class="btn-primary" (click)="confirmAssignManager()">
+              {{ 'Save' | ctrTr }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

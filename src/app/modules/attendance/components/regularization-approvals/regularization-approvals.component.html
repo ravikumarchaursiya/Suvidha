@@ -1,0 +1,132 @@
+<section class="reg-container">
+  <div class="reg-toolbar">
+    <div class="filter-pills">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="statusFilter() === 'ALL'"
+        (click)="setFilter('ALL')"
+      >
+        {{ 'All' | attTr }}
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="statusFilter() === 'Pending'"
+        (click)="setFilter('Pending')"
+      >
+        {{ 'Pending' | attTr }}
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="statusFilter() === 'Approved'"
+        (click)="setFilter('Approved')"
+      >
+        {{ 'Approved' | attTr }}
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="statusFilter() === 'Rejected'"
+        (click)="setFilter('Rejected')"
+      >
+        {{ 'Rejected' | attTr }}
+      </button>
+    </div>
+
+    <button type="button" class="new-reg-btn" (click)="openModal.emit()">
+      <mat-icon>add_circle_outline</mat-icon>
+      <span>{{ 'Request Regularization' | attTr }}</span>
+    </button>
+  </div>
+
+  <div class="requests-grid">
+    @for (req of paginatedRequests(); track req.id) {
+      <article class="request-card">
+        <div class="req-card-top">
+          <div class="staff-meta">
+            <div class="avatar-circle">{{ req.userInitials }}</div>
+            <div>
+              <h4>{{ req.userName }}</h4>
+              <span class="sub-meta">{{ req.department }} • {{ req.date }}</span>
+            </div>
+          </div>
+
+          <span class="status-pill" [class]="getStatusPillClass(req.status)">
+            {{ req.status | attTr }}
+          </span>
+        </div>
+
+        <div class="req-time-banner">
+          <div class="time-chip">
+            <span class="chip-label">{{ 'Status' | attTr }}</span>
+            <span class="chip-val">{{ req.currentStatus | attTr }}</span>
+          </div>
+          <mat-icon class="arrow-icon">arrow_forward</mat-icon>
+          <div class="time-chip highlight">
+            <span class="chip-label">{{ 'Requested Check-In' | attTr }} / {{ 'Check Out' | attTr }}</span>
+            <span class="chip-val">{{ req.requestedCheckIn }} – {{ req.requestedCheckOut }}</span>
+          </div>
+        </div>
+
+        <p class="req-reason">{{ req.reason }}</p>
+
+        @if (req.status === 'Pending' && isAdmin()) {
+          <div class="admin-action-box">
+            <input
+              type="text"
+              class="comment-input"
+              [ngModel]="getComment(req.id)"
+              (ngModelChange)="setComment(req.id, $event)"
+              [placeholder]="'Optional review comment...' | attTr"
+            />
+            <div class="action-btns">
+              <button
+                type="button"
+                class="btn-approve"
+                (click)="review(req, 'Approved')"
+              >
+                <mat-icon>check_circle</mat-icon>
+                <span>{{ 'Approve' | attTr }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn-reject"
+                (click)="review(req, 'Rejected')"
+              >
+                <mat-icon>cancel</mat-icon>
+                <span>{{ 'Reject' | attTr }}</span>
+              </button>
+            </div>
+          </div>
+        } @else if (req.reviewedBy) {
+          <div class="review-footer">
+            <mat-icon>verified</mat-icon>
+            <span>{{ req.reviewedBy }}</span>
+            @if (req.reviewComment) {
+              <span class="review-comment">• "{{ req.reviewComment }}"</span>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="empty-requests">
+        <mat-icon>inbox</mat-icon>
+        <p>{{ 'No regularization requests found.' | attTr }}</p>
+      </div>
+    }
+  </div>
+
+  @if (filteredRequests().length > 0) {
+    <mat-paginator
+      class="att-paginator"
+      [length]="filteredRequests().length"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[6, 12, 24]"
+      showFirstLastButtons
+      (page)="onPageChange($event)"
+    ></mat-paginator>
+  }
+</section>
