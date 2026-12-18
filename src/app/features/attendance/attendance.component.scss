@@ -1,1 +1,26 @@
 @use '../management';
+
+.period-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.period-bar button {
+  border-radius: 20px;
+  font-size: 13px;
+  min-height: 36px;
+}
+.period-bar button[aria-pressed='true'] {
+  background: var(--portal-tint);
+  border-color: var(--portal-brand);
+  color: var(--portal-brand);
+  font-weight: 600;
+}
+.period-bar small {
+  margin: 0 4px;
+}
+
+.summary-centre{border-bottom:1px solid var(--portal-line);padding:14px 0}
+.summary-centre dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:8px 0 0}
+.summary-centre dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}

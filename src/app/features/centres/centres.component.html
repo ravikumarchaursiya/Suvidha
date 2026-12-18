@@ -8,13 +8,20 @@
   </div>
   <a mat-flat-button routerLink="/centres/add"><mat-icon>add</mat-icon>{{ 'Add Centre' | tr }}</a>
 </header>
-<app-smooth-filter-bar
-  [searchPlaceholder]="'Search centres or managers...' | tr"
-  [statusOptions]="['Active', 'Maintenance', 'Planned']"
-  [regionOptions]="['West', 'North', 'South', 'East']"
-  (filterChange)="filters.set($event)"
-></app-smooth-filter-bar>
-
+<details class="filter-panel">
+  <summary>
+    <span>{{ 'Filters' | tr }}</span>
+    @if (filters().search || filters().status !== 'ALL' || filters().region !== 'ALL') {
+      <small>{{ 'Filters applied' | tr }}</small>
+    }
+  </summary>
+  <app-smooth-filter-bar
+    [searchPlaceholder]="'Search centres or managers...' | tr"
+    [statusOptions]="['Active', 'Maintenance', 'Planned']"
+    [regionOptions]="['West', 'North', 'South', 'East']"
+    (filterChange)="filters.set($event)"
+  ></app-smooth-filter-bar>
+</details>
 <mat-card appearance="outlined" class="table-card">
   <table mat-table [dataSource]="filteredCentres()">
     <ng-container matColumnDef="id">
@@ -25,7 +32,7 @@
     <ng-container matColumnDef="name">
       <th mat-header-cell *matHeaderCellDef>{{ 'Centre Name' | tr }}</th>
       <td mat-cell *matCellDef="let c">
-        <strong>{{ c.name }}</strong>
+        <button class="centre-link" aria-haspopup="dialog" (click)="selected.set(c); detail.showModal()">{{c.name}}</button>
       </td>
     </ng-container>
 
@@ -61,3 +68,16 @@
     </tr>
   </table>
 </mat-card>
+
+<dialog #detail class="drawer" aria-labelledby="centre-title">
+@if(selected();as centre){
+  <span class="label">{{'Centre network' | tr}}</span><h2 id="centre-title">{{centre.name}}</h2>
+  <p>{{centre.region | tr}} · {{centre.status | tr}} · {{centre.id}}</p>
+  <h3>{{'Assigned staff' | tr}} ({{staff().length}})</h3>
+  @for(person of staff();track person.id){<p><strong>{{person.name}}</strong><small>{{person.role | tr}} · {{person.status | tr}}</small></p>}
+  @empty{<p>{{'No staff assigned yet.' | tr}}</p>}
+  <div class="controls"><a class="primary" routerLink="/users/add" [queryParams]="{centre:centre.id}">{{'Add User' | tr}}</a>
+  @if(auth.userRole()==='Super Admin'){<a routerLink="/attendance" [queryParams]="{centre:centre.id}">{{'Team register' | tr}}</a>}
+  <button (click)="detail.close()">{{'Close' | tr}}</button></div>
+}
+</dialog>

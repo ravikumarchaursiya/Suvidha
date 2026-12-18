@@ -1,7 +1,9 @@
 import { TranslatePipe } from '../../core/config/locale';
 import { inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CentreStore } from './store';
+import { UserStore } from '../users/store';
+import { AuthService } from '../../core/auth/auth.service';
+import { Centre, CentreStore } from './store';
 import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,6 +37,10 @@ import {
   styleUrl: './centres.component.scss',
 })
 export class CentresComponent {
+  readonly directory = inject(UserStore);
+  readonly auth = inject(AuthService);
+  readonly selected = signal<Centre|null>(null);
+  readonly staff = computed(()=>this.directory.users().filter(person=>person.centre===this.selected()?.name));
   readonly displayedColumns = ['id', 'name', 'region', 'manager', 'occupancy', 'status'];
   readonly centres = inject(CentreStore).centres;
   readonly filters = signal<FilterState>({ search: '', status: 'ALL', region: 'ALL' });

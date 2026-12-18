@@ -774,10 +774,55 @@
   }
 }
 
-.location-navbar app-page-search {margin-inline-start:auto;flex-shrink:0}
-@media print{
-  .report-page{height:auto;overflow:visible;background:white}
-  .report-page .sidebar,.report-page .top-toolbar,.report-page .location-navbar,.report-page app-footer{display:none}
-  .report-page .main-content{display:block;height:auto;overflow:visible;margin:0!important;background:white}
-  .report-page .content-body{padding:0;max-width:none}
+.location-navbar app-page-search {
+  margin-inline-start: auto;
+  flex-shrink: 0;
 }
+@media print {
+  .report-page {
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+  .report-page .sidebar,
+  .report-page .top-toolbar,
+  .report-page .location-navbar,
+  .report-page app-footer {
+    display: none;
+  }
+  .report-page .main-content {
+    display: block;
+    height: auto;
+    overflow: visible;
+    margin: 0 !important;
+    background: white;
+  }
+  .report-page .content-body {
+    padding: 0;
+    max-width: none;
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media screen {
+  .workspace .sidebar {
+    width: 236px;
+  }
+  .workspace .sidebar-brand {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .workspace .content-body {
+    padding-inline: clamp(10px, 1.5vw, 22px);
+  }
+}
+
+.page-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.guide-dialog{width:min(440px,92vw);max-height:86dvh;border:1px solid var(--portal-line);border-radius:14px;padding:20px;color:var(--portal-ink)}
+.guide-dialog::backdrop{background:#071d3d66}
+.guide-dialog a{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--portal-line);text-decoration:none;color:var(--portal-brand)}
+.guide-dialog small,.guide-dialog p{color:var(--portal-muted);font-size:14px}
+.guide-trigger,.guide-dialog button{display:inline-flex;align-items:center;border:1px solid var(--portal-line);padding:7px;border-radius:8px;background:white;color:var(--portal-brand);cursor:pointer}
+.guide-dialog button{margin-top:12px}

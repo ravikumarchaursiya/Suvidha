@@ -1,6 +1,7 @@
 import { TranslatePipe } from '../../core/config/locale';
 import { inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { CentreStore } from '../centres/store';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserStore } from './store';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -38,7 +39,9 @@ export class AddUserComponent {
   newName = '';
   newEmail = '';
   newRole: string = 'Field Supervisor';
-  newCentre = 'Mumbai Central Hub';
+  readonly centres = inject(CentreStore).centres;
+  private readonly requestedCentre = inject(ActivatedRoute).snapshot.queryParamMap.get('centre');
+  newCentre = this.centres().find(centre=>centre.id===this.requestedCentre)?.name || 'Mumbai Central Hub';
 
   addUser(): void {
     if (!this.newName.trim() || !this.newEmail.trim()) return;

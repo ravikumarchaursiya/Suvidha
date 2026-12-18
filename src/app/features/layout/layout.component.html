@@ -1,4 +1,9 @@
-<mat-sidenav-container class="shell-container" [class.report-page]="currentPath().startsWith('/reports')" [class.workspace]="currentPath() !== '/dashboard'">
+<mat-sidenav-container
+  autosize
+  class="shell-container"
+  [class.report-page]="currentPath().startsWith('/reports')"
+  [class.workspace]="currentPath() !== '/dashboard'"
+>
   <!-- ───────────── Sidebar ───────────── -->
   <mat-sidenav
     id="portal-navigation"
@@ -115,12 +120,15 @@
             <span class="crumb-label">{{ currentPath() }}</span>
           </span>
         }
-        @if(childLabel()){
-          <mat-icon class="crumb-sep" aria-hidden="true">chevron_right</mat-icon><span aria-current="page">{{childLabel() | tr}}</span>
+        @if (childLabel()) {
+          <mat-icon class="crumb-sep" aria-hidden="true">chevron_right</mat-icon
+          ><span aria-current="page">{{ childLabel() | tr }}</span>
         }
         <span class="route-pill" title="Current route">{{ currentPath() }}</span>
       </div>
-      @if(currentPath() !== '/dashboard'){<app-page-search [items]="navItems()" />}
+      @if (currentPath() !== '/dashboard') {
+        <div class="page-tools"><button class="guide-trigger" (click)="guide.showModal()" [attr.aria-label]="'Quick guide' | tr" aria-haspopup="dialog"><mat-icon>help_outline</mat-icon></button><app-page-search [items]="navItems()" /></div>
+      }
     </nav>
 
     <main class="content-body">
@@ -135,3 +143,9 @@
     <app-footer></app-footer>
   </mat-sidenav-content>
 </mat-sidenav-container>
+
+<dialog #guide class="guide-dialog" aria-labelledby="guide-heading">
+<h2 id="guide-heading">{{'Quick guide' | tr}}</h2><p>{{'Demo changes are saved in this browser.' | tr}}</p>
+@for(step of guideSteps();track step.path){
+<a [routerLink]="step.path" (click)="guide.close()"><strong>{{step.title | tr}}</strong><small>{{step.hint | tr}}</small></a>}
+<button (click)="guide.close()">{{'Close' | tr}}</button></dialog>

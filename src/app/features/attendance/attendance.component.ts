@@ -4,6 +4,8 @@ import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserStore } from '../users/store';
+import { ActivatedRoute } from '@angular/router';
+import { CentreStore } from '../centres/store';
 import { roster } from './roster';
 
 interface Entry {
@@ -42,6 +44,8 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 })
 export class AttendanceComponent {
   readonly auth = inject(AuthService);
+  readonly centreDirectory=inject(CentreStore);
+  private readonly initialCentreId=inject(ActivatedRoute).snapshot.queryParamMap.get('centre');
   readonly directory = inject(UserStore);
   readonly admin = computed(() => this.auth.userRole() === 'Super Admin');
   readonly now = signal(new Date());
@@ -62,12 +66,7 @@ export class AttendanceComponent {
     return 'self-' + user.mobile;
   });
   readonly employees = computed(() => {
-    const regions: Record<string, string> = {
-      'Mumbai Central Hub': 'West',
-      'Pune East Kendra': 'West',
-      'Delhi NCR Dwarka': 'North',
-      'Chennai Adyar Centre': 'South',
-    };
+    const regions = Object.fromEntries(this.centreDirectory.centres().map(centre=>[centre.name,centre.region]));
     const staff: Employee[] = this.directory
       .users()
       .map((u) => ({ ...u, region: regions[u.centre] || 'HQ' }));
@@ -84,12 +83,27 @@ export class AttendanceComponent {
       staff.push({ ...user, id: this.selfId(), region: regions[user.centre] || 'HQ' });
     return staff;
   });
+  readonly periods = computed(() => {
+    const today = this.today();
+    const yesterday = new Date(today + 'T12:00:00');
+    yesterday.setDate(yesterday.getDate() - 1);
+    return [
+      { label: 'Today', from: today, to: today },
+      { label: 'Yesterday', from: dayOf(yesterday), to: dayOf(yesterday) },
+      { label: 'This month', from: today.slice(0, 7) + '-01', to: today },
+    ];
+  });
+  setPeriod(from: string, to: string) {
+    this.from = from;
+    this.to = to;
+    this.selected.clear();
+  }
   from = this.today();
   to = this.today();
   search = '';
   status = '';
   role = '';
-  centre = '';
+  centre = this.centreDirectory.centres().find(c=>c.id===this.initialCentreId)?.name || '';
   region = '';
   selected = new Set<string>();
   targets: string[] = [];
@@ -289,6 +303,24 @@ export class AttendanceComponent {
       dialog.close();
     }
   }
+  get centreSummary() {
+    const centres = new Map<string,{centre:string, records:number, marked:number, present:number, hours:number}>();
+    for(const {employee,entry} of this.rows){
+      const group=centres.get(employee.centre) || {centre:employee.centre, records:0, marked:0, present:0,hours:0};
+      group.records++;
+      if(entry.status!=='Unmarked') group.marked++;
+      if(entry.status==='Present') group.present++;
+      group.hours+=this.hours(entry);
+      centres.set(employee.centre,group);
+    }
+    return [...centres.values()].sort((a,b)=>a.centre.localeCompare(b.centre));
+  }
+
+  downloadSummary(){
+    const values=[['Centre','Register rows','Marked','Present','Recorded hours'],...this.centreSummary.map(group=>[group.centre,String(group.records),String(group.marked),String(group.present),group.hours.toFixed(2)])];
+    this.exportRows(values,'attendance-summary.csv');
+  }
+
   download() {
     const values = [
       ['Date', 'ID', 'Name', 'Centre', 'Status', 'Check In', 'Check Out'],
@@ -302,13 +334,16 @@ export class AttendanceComponent {
         r.entry.end,
       ]),
     ];
+    this.exportRows(values,'attendance.csv');
+  }
+  private exportRows(values:string[][],filename:string) {
     const csv = values
       .map((row) => row.map((v) => '"' + v.replaceAll('"', '""') + '"').join(','))
       .join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'attendance.csv';
+    link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-interface Centre {
+export interface Centre {
   id: string;
   name: string;
   region: string;

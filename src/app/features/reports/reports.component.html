@@ -23,30 +23,45 @@
   </div>
 </div>
 
-<app-smooth-filter-bar
-  #filtersBar
-  [searchPlaceholder]="'Search by report ID, title or centre' | tr"
-  [statusOptions]="['Verified', 'Pending']"
-  [regionOptions]="['West', 'North', 'South', 'East']"
-  (filterChange)="filters.set($event)"
-></app-smooth-filter-bar>
+<details class="filter-panel">
+  <summary>
+    <span>{{ 'Filters' | tr }}</span>
+    @if (
+      filters().search || filters().status !== 'ALL' || filters().region !== 'ALL' || from() || to()
+    ) {
+      <small>{{ 'Filters applied' | tr }}</small>
+    }
+  </summary>
+  <app-smooth-filter-bar
+    #filtersBar
+    [searchPlaceholder]="'Search by report ID, title or centre' | tr"
+    [statusOptions]="['Verified', 'Pending']"
+    [regionOptions]="['West', 'North', 'South', 'East']"
+    (filterChange)="filters.set($event)"
+  ></app-smooth-filter-bar>
 
-<div class="controls date-range">
-  <label
-    >{{ 'From' | tr
-    }}<input
-      type="date"
-      #first
-      [value]="from()"
-      [max]="to()"
-      (change)="from.set(first.value)" /></label
-  ><label
-    >{{ 'To' | tr
-    }}<input type="date" #last [value]="to()" [min]="from()" (change)="to.set(last.value)" /></label
-  ><button (click)="from.set(''); to.set(''); filtersBar.resetAll()">
-    {{ 'Clear filters' | tr }}
-  </button>
-</div>
+  <div class="controls date-range">
+    <label
+      >{{ 'From' | tr
+      }}<input
+        type="date"
+        #first
+        [value]="from()"
+        [max]="to()"
+        (change)="from.set(first.value)" /></label
+    ><label
+      >{{ 'To' | tr
+      }}<input
+        type="date"
+        #last
+        [value]="to()"
+        [min]="from()"
+        (change)="to.set(last.value)" /></label
+    ><button (click)="from.set(''); to.set(''); filtersBar.resetAll()">
+      {{ 'Clear filters' | tr }}
+    </button>
+  </div>
+</details>
 <div class="results-summary" role="status">
   <strong>{{ filteredReports().length }} {{ 'of' | tr }} {{ preset().rows.length }}</strong>
   {{ 'reports' | tr }}

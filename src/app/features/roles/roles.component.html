@@ -74,14 +74,22 @@
         </select></label
       >
     }
-    <div class="matrix-filters">
-      <label>{{ 'Find a module' | tr }}<input type="search" [(ngModel)]="query" /></label>
-      @if (!locked) {
-        <label class="switch"
-          ><input type="checkbox" [(ngModel)]="changesOnly" />{{ 'Changed only' | tr }}</label
-        >
-      }
-    </div>
+    <details class="filter-panel">
+      <summary>
+        <span>{{ 'Filters' | tr }}</span>
+        @if (query || changesOnly) {
+          <small>{{ 'Filters applied' | tr }}</small>
+        }
+      </summary>
+      <div class="matrix-filters">
+        <label>{{ 'Find a module' | tr }}<input type="search" [(ngModel)]="query" /></label>
+        @if (!locked) {
+          <label class="switch"
+            ><input type="checkbox" [(ngModel)]="changesOnly" />{{ 'Changed only' | tr }}</label
+          >
+        }
+      </div>
+    </details>
     <div class="table-card">
       <table>
         <thead>
@@ -240,10 +248,11 @@
   <div class="inspection-list">
     @for (member of matchingMembers; track member.id) {
       <div>
-        <strong>{{ member.name }}</strong
-        ><span class="badge" [class.active]="member.status === 'Active'">{{
-          member.status | tr
-        }}</span>
+        <strong>{{ member.name }}</strong><span
+          class="badge"
+          [class.active]="member.status === 'Active'"
+          >{{ member.status | tr }}</span
+        >
         <small>{{ member.email }} · {{ member.id }}</small
         ><small>{{ member.centre }}</small>
       </div>

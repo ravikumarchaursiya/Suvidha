@@ -3,7 +3,8 @@
     <span class="label">{{ 'Daily register' | tr }}</span>
     <h1>{{ 'Attendance' | tr }}</h1>
   </div>
-  <button (click)="download()">{{ 'Export CSV' | tr }}</button>
+  <div class="export-actions"><button (click)="summary.showModal()">{{'Attendance summary' | tr}}</button>
+  <button (click)="download()">{{ 'Export CSV' | tr }}</button></div>
 </header>
 @if (!admin()) {
   <section class="panel">
@@ -59,54 +60,83 @@
       {{ 'Personal history' | tr }}
     }
   </h2>
-  <div class="controls">
-    <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
-    ><label>{{ 'From' | tr }}<input type="date" [(ngModel)]="from" [max]="today()" /></label
-    ><label
-      >{{ 'To' | tr }}<input type="date" [(ngModel)]="to" [min]="from" [max]="today()"
-    /></label>
-    <label
-      >{{ 'Status' | tr
-      }}<select [(ngModel)]="status">
-        <option value="">{{ 'All' | tr }}</option>
-        @for (s of statuses.concat('Unmarked'); track s) {
-          <option [value]="s">{{ s | tr }}</option>
-        }
-      </select></label
-    >
-    @if (admin()) {
+  <div class="period-bar" role="group" [attr.aria-label]="'Date range' | tr">
+    @for (period of periods(); track period.label) {
+      <button
+        type="button"
+        [attr.aria-pressed]="from === period.from && to === period.to"
+        (click)="setPeriod(period.from, period.to)"
+      >
+        {{ period.label | tr }}
+      </button>
+    }
+    <small aria-live="polite">
+      @if (from && from === to) {
+        {{ from }}
+      } @else {
+        {{ from || '…' }} – {{ to || '…' }}
+      }
+    </small>
+  </div>
+  @if (from && to && from > to) {
+    <p role="alert">{{ 'End date must follow the start date.' | tr }}</p>
+  }
+  <details class="filter-panel">
+    <summary>
+      <span>{{ 'Filters' | tr }}</span>
+      @if (search || from || to || status || role || centre || region) {
+        <small>{{ 'Filters applied' | tr }}</small>
+      }
+    </summary>
+    <div class="controls">
+      <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
+      ><label>{{ 'From' | tr }}<input type="date" [(ngModel)]="from" [max]="today()" /></label
+      ><label
+        >{{ 'To' | tr }}<input type="date" [(ngModel)]="to" [min]="from" [max]="today()"
+      /></label>
       <label
-        >{{ 'Role' | tr
-        }}<select [(ngModel)]="role">
+        >{{ 'Status' | tr
+        }}<select [(ngModel)]="status">
           <option value="">{{ 'All' | tr }}</option>
-          @for (s of options('role'); track s) {
-            <option [value]="s">{{ s | tr }}</option>
-          }
-        </select></label
-      ><label
-        >{{ 'Centre' | tr
-        }}<select [(ngModel)]="centre">
-          <option value="">{{ 'All' | tr }}</option>
-          @for (s of options('centre'); track s) {
-            <option [value]="s">{{ s | tr }}</option>
-          }
-        </select></label
-      ><label
-        >{{ 'Region' | tr
-        }}<select [(ngModel)]="region">
-          <option value="">{{ 'All' | tr }}</option>
-          @for (s of options('region'); track s) {
+          @for (s of statuses.concat('Unmarked'); track s) {
             <option [value]="s">{{ s | tr }}</option>
           }
         </select></label
       >
-    }
-    <button
-      (click)="from = ''; to = ''; status = ''; role = ''; centre = ''; region = ''; search = ''"
-    >
-      {{ 'Clear filters' | tr }}
-    </button>
-  </div>
+      @if (admin()) {
+        <label
+          >{{ 'Role' | tr
+          }}<select [(ngModel)]="role">
+            <option value="">{{ 'All' | tr }}</option>
+            @for (s of options('role'); track s) {
+              <option [value]="s">{{ s | tr }}</option>
+            }
+          </select></label
+        ><label
+          >{{ 'Centre' | tr
+          }}<select [(ngModel)]="centre">
+            <option value="">{{ 'All' | tr }}</option>
+            @for (s of options('centre'); track s) {
+              <option [value]="s">{{ s | tr }}</option>
+            }
+          </select></label
+        ><label
+          >{{ 'Region' | tr
+          }}<select [(ngModel)]="region">
+            <option value="">{{ 'All' | tr }}</option>
+            @for (s of options('region'); track s) {
+              <option [value]="s">{{ s | tr }}</option>
+            }
+          </select></label
+        >
+      }
+      <button
+        (click)="from = ''; to = ''; status = ''; role = ''; centre = ''; region = ''; search = ''"
+      >
+        {{ 'Clear filters' | tr }}
+      </button>
+    </div>
+  </details>
   @if (admin()) {
     <button
       class="primary"
@@ -220,4 +250,18 @@
       {{ 'Confirm update' | tr }}
     </button>
   </form>
+</dialog>
+
+<dialog #summary aria-labelledby="attendance-summary-title" class="summary-dialog">
+<app-language-switcher /><h2 id="attendance-summary-title">{{'Attendance summary' | tr}}</h2>
+<p>{{'Based on the filtered register' | tr}} · {{from || '…'}} – {{to || '…'}}</p>
+@for(group of centreSummary;track group.centre){
+<section class="summary-centre"><strong>{{group.centre}}</strong><dl>
+<dt>{{'Marked records' | tr}}</dt><dd>{{group.marked}} / {{group.records}}</dd>
+<dt>{{'Present' | tr}}</dt><dd>{{group.present}}</dd>
+<dt>{{'Working hours' | tr}}</dt><dd>{{group.hours.toFixed(2)}}</dd>
+</dl></section>
+}@empty{<p>{{'No matching records' | tr}}</p>}
+<div class="controls"><button (click)="summary.close()">{{'Close' | tr}}</button>
+<button class="primary" [disabled]="!centreSummary.length" (click)="downloadSummary()">{{'Export CSV' | tr}}</button></div>
 </dialog>

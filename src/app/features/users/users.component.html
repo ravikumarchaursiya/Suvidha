@@ -13,34 +13,42 @@
     </div>
   }
 </div>
-<div class="panel controls">
-  <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
-  ><label
-    >{{ 'Role' | tr
-    }}<select [(ngModel)]="role">
-      <option value="">{{ 'All' | tr }}</option>
-      @for (r of roles; track r) {
-        <option [value]="r">{{ r | tr }}</option>
-      }
-    </select></label
-  ><label
-    >{{ 'Centre' | tr
-    }}<select [(ngModel)]="centre">
-      <option value="">{{ 'All' | tr }}</option>
-      @for (c of centres; track c) {
-        <option [value]="c">{{ c }}</option>
-      }
-    </select></label
-  ><label
-    >{{ 'Status' | tr
-    }}<select [(ngModel)]="status">
-      <option value="">{{ 'All' | tr }}</option>
-      @for (s of ['Active', 'Inactive']; track s) {
-        <option [value]="s">{{ s | tr }}</option>
-      }
-    </select></label
-  ><button (click)="reset()">{{ 'Clear filters' | tr }}</button>
-</div>
+<details class="filter-panel">
+  <summary>
+    <span>{{ 'Filters' | tr }}</span>
+    @if (search || role || centre || status) {
+      <small>{{ 'Filters applied' | tr }}</small>
+    }
+  </summary>
+  <div class="controls">
+    <label>{{ 'Search' | tr }}<input type="search" [(ngModel)]="search" /></label
+    ><label
+      >{{ 'Role' | tr
+      }}<select [(ngModel)]="role">
+        <option value="">{{ 'All' | tr }}</option>
+        @for (r of roles; track r) {
+          <option [value]="r">{{ r | tr }}</option>
+        }
+      </select></label
+    ><label
+      >{{ 'Centre' | tr
+      }}<select [(ngModel)]="centre">
+        <option value="">{{ 'All' | tr }}</option>
+        @for (c of centres; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select></label
+    ><label
+      >{{ 'Status' | tr
+      }}<select [(ngModel)]="status">
+        <option value="">{{ 'All' | tr }}</option>
+        @for (s of ['Active', 'Inactive']; track s) {
+          <option [value]="s">{{ s | tr }}</option>
+        }
+      </select></label
+    ><button (click)="reset()">{{ 'Clear filters' | tr }}</button>
+  </div>
+</details>
 @if (visible.length) {
   <div class="panel controls">
     <strong>{{ visible.length }} {{ 'selected' | tr }}</strong
@@ -62,6 +70,7 @@
         </select></label
       >
     }
+    <button (click)="selected.clear()">{{ 'Clear selection' | tr }}</button>
     <button (click)="confirm(bulk)">{{ 'Review changes' | tr }}</button>
   </div>
 }
@@ -69,7 +78,20 @@
   <table>
     <thead>
       <tr>
-        <th>{{ 'Staff member' | tr }}</th>
+        <th>
+          <label class="directory-select"
+            ><input
+              #selectAll
+              type="checkbox"
+              [attr.aria-label]="'Select visible users' | tr"
+              [disabled]="!rows.length"
+              [checked]="rows.length > 0 && visible.length === rows.length"
+              [indeterminate]="visible.length > 0 && visible.length < rows.length"
+              (change)="selectVisible(selectAll.checked)"
+            />
+            {{ 'Staff member' | tr }}</label
+          >
+        </th>
         <th>ID</th>
         <th>{{ 'Role' | tr }}</th>
         <th>{{ 'Centre' | tr }}</th>
@@ -169,9 +191,9 @@
     </form>
   }
 </dialog>
-<dialog #bulk>
+<dialog #bulk aria-labelledby="directory-confirm-title">
   <app-language-switcher />
-  <h2>{{ 'Confirm update' | tr }}</h2>
+  <h2 id="directory-confirm-title">{{ 'Confirm update' | tr }}</h2>
   <p>
     {{ operation | tr }} · {{ targets.length }}
     @if (operation === 'Assign role') {
@@ -179,6 +201,15 @@
     }
   </p>
   <p role="alert">{{ error | tr }}</p>
+  <ul class="affected-users">
+    @for (person of affectedUsers; track person.id) {
+      <li>
+        <strong>{{ person.name }}</strong><small
+          >{{ person.email }} · {{ person.role | tr }} · {{ person.status | tr }}</small
+        >
+      </li>
+    }
+  </ul>
   <button (click)="bulk.close()">{{ 'Cancel' | tr }}</button><button
     class="primary"
     (click)="apply(bulk)"

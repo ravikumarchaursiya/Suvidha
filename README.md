@@ -1,59 +1,26 @@
-# Subidha
+# Suvidha Portal demo
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.32.
+Suvidha is an Angular attendance and centre-management demo. Use a single browser profile for the presentation so newly created centres, employees and attendance records remain available between screens.
 
-## Development server
+## Run locally
 
-To start a local development server, run:
+Run `npm ci` once, then `npm start`. Open http://localhost:4200. Use `npm run build` for a production bundle.
 
-```bash
-ng serve
-```
+## Five-minute walkthrough
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+1. On Login, use the prefilled demo mobile number (9876543210) and password (password123). Select Super Admin, send the OTP and enter the six-digit demo code shown on screen.
+2. Open **Manage Centres → Add Centre**. Create a centre with a manager, region and capacity. Open its name in the directory to see its staff.
+3. Choose **Add User** inside that centre. Its name is already selected. Save a staff profile, then reopen the centre to show the new assignment.
+4. Choose **Team register** inside the centre. Mark the employee Present, enter 09:00 and 17:00, give a correction reason and confirm.
+5. Open **Attendance summary**. The centre now has one marked record and eight recorded hours if this is its first entry. Download the summary CSV. Change the date or filters to demonstrate that totals follow the register.
+6. Switch the header role to **Viewer** and open Attendance to demonstrate personal check-in and check-out. The role switch keeps the signed-in identity. Adding a directory profile does not create login credentials for that person.
+7. Switch back to **Super Admin**. Open **Manage Roles** to compare permissions or review staff assignments. On **Auditor Report**, filter the sample records and print a PDF.
 
-## Code scaffolding
+The question-mark button beside page search opens a role-specific guide. English, Hindi and Marathi can be selected in the header. The mobile menu opens from the top-left button.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Demo data
 
-```bash
-ng generate component component-name
-```
+Authentication, OTP and persistence are simulated in the browser. The attendance summary uses the current register. The Reports library contains separate sample reports. Permission profiles are local configuration, while the portal's role guards control route access. For a fresh rehearsal, use a separate browser profile to preserve the current presentation data.
+## Present the prebuilt demo
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+With Node.js 22 installed, extract the demo ZIP, open a terminal in the extracted folder and run `node preview.mjs`. Open http://127.0.0.1:4200. The ZIP includes the compiled portal and third-party notices. No npm installation is needed to present this build. In the source checkout the same command serves the latest production build. Online font resources may require an internet connection.

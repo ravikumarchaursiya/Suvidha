@@ -86,10 +86,53 @@ dialog {
 }
 
 @media print {
-  .date-range,.compact-export{display:none}
-  table{width:100%;min-width:0}
-  td,th{padding:6px;font-size:10pt}
-  thead{display:table-header-group}
-  tr{break-inside:avoid}
-  .table-card{box-shadow:none}
+  .date-range,
+  .compact-export {
+    display: none;
+  }
+  table {
+    width: 100%;
+    min-width: 0;
+  }
+  td,
+  th {
+    padding: 6px;
+    font-size: 10pt;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  .table-card {
+    box-shadow: none;
+  }
+}
+
+@media print {
+  :host {
+    font-family: Arial, sans-serif;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .page-header {
+    margin: 0 0 10px;
+  }
+  .table-card {
+    border-radius: 6px;
+  }
+  th.mat-mdc-header-cell {
+    background: #e6f0fb;
+  }
+  button.inspect {
+    border: 0;
+    padding: 0;
+    min-height: 0;
+    color: var(--portal-ink);
+  }
+  td,
+  th {
+    overflow-wrap: break-word;
+  }
 }

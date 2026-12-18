@@ -27,7 +27,10 @@
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ 'Assigned Centre' | tr }}</mat-label>
-      <input matInput [(ngModel)]="newCentre" name="centre" required />
+      <mat-select [(ngModel)]="newCentre" name="centre" required>
+        <mat-option value="All Centres (HQ)">All Centres (HQ)</mat-option>
+        @for(centre of centres();track centre.id){<mat-option [value]="centre.name">{{centre.name}}</mat-option>}
+      </mat-select>
       <mat-icon matPrefix>location_on</mat-icon>
     </mat-form-field>
 

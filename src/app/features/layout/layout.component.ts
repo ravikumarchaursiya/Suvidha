@@ -85,6 +85,16 @@ export class LayoutComponent {
   }
   readonly navItems = computed(() => getNavItemsForRole(this.authService.userRole()));
 
+  readonly guideSteps = computed(()=>{
+    const role=this.authService.userRole();
+    const steps=[];
+    if(role==='Super Admin' || role==='Centre Manager') steps.push({path:'/centres',title:'Manage Centres',hint:'Open a centre to view or add staff.'});
+    let hint='Check in and review your hours.';
+    if(role==='Super Admin') hint='Mark attendance and export a centre summary.';
+    steps.push({path:'/attendance',title:'Attendance',hint});
+    steps.push({path:'/reports',title:'Reports',hint:'Filter and export sample reports.'});
+    return steps;
+  });
   readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),

@@ -382,3 +382,78 @@ dialog[open] {
     animation: none;
   }
 }
+
+:host {
+  --card-blue: #005eb8;
+  --card-teal: #0f8b8d;
+  --card-rose: #dc3b73;
+  --card-amber: #c77700;
+}
+:host > .page-header,
+.editor,
+.table-card,
+.panel,
+.role-list {
+  border-inline-start: 4px solid var(--card-blue);
+}
+:host > .page-header {
+  background: linear-gradient(100deg, #e6f0fb 0%, #f8fbff 65%, white);
+  border-radius: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--portal-line);
+}
+.table-card {
+  border-inline-start-color: var(--card-teal);
+}
+.panel,
+.role-list {
+  border-inline-start-color: var(--card-teal);
+}
+.metrics > div,
+.profile-grid > button {
+  --card-accent: var(--card-blue);
+  border-inline-start: 4px solid var(--card-accent);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--card-accent) 6%, white), white 90%);
+}
+:is(.metrics, .profile-grid) > :nth-child(4n + 2) {
+  --card-accent: var(--card-teal);
+}
+:is(.metrics, .profile-grid) > :nth-child(4n + 3) {
+  --card-accent: var(--card-rose);
+}
+:is(.metrics, .profile-grid) > :nth-child(4n) {
+  --card-accent: var(--card-amber);
+}
+.filter-panel {
+  border: 1px solid var(--portal-line);
+  border-radius: 12px;
+  background: white;
+  margin-block: 12px;
+}
+.filter-panel summary {
+  cursor: pointer;
+  color: var(--portal-brand);
+  padding: 11px 14px;
+  font-weight: 600;
+}
+.filter-panel summary small {
+  display: inline-block;
+  margin: 0 8px;
+  color: var(--portal-muted);
+  font-weight: 400;
+}
+.filter-panel[open] summary {
+  border-bottom: 1px solid var(--portal-line);
+  background: #f5f9fe;
+  border-radius: 12px 12px 0 0;
+}
+.filter-panel > .controls,
+.filter-panel > .matrix-filters {
+  padding-inline: 12px;
+  margin-block: 12px;
+}
+@media print {
+  .filter-panel {
+    display: none;
+  }
+}

@@ -43,6 +43,15 @@ export class UsersComponent {
   get centres() {
     return [...new Set(this.store.users().map((u) => u.centre))];
   }
+  selectVisible(checked: boolean) {
+    for (const user of this.rows) {
+      if (checked) this.selected.add(user.id);
+      else this.selected.delete(user.id);
+    }
+  }
+  get affectedUsers() {
+    return this.store.users().filter((user) => this.targets.includes(user.id));
+  }
   get visible() {
     return this.rows.filter((u) => this.selected.has(u.id));
   }
